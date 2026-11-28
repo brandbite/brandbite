@@ -219,8 +219,10 @@ describe("AI tools", () => {
   it("marks a failed generation's tokens as refunded", async () => {
     mockAi([generation("f", { status: "FAILED" })]);
     render(<AiToolsPage />);
-    expect(await screen.findByText("Failed")).toBeInTheDocument();
-    expect(screen.getAllByText(/Refunded/).length).toBeGreaterThan(0);
+    // "Failed" is also a choice in the status filter, which can be on screen
+    // before the history rows are: wait for the row itself.
+    expect((await screen.findAllByText(/Refunded/)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Failed").length).toBeGreaterThan(0);
   });
 
   it("reports a failed history load", async () => {
