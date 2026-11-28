@@ -28,7 +28,8 @@ export type NotificationType =
   | "SUPPORT_GUIDE_CHANGED"
   | "SOURCE_FILES_EXPIRING"
   | "THANKS_RECEIVED"
-  | "BRAND_FORM_ANSWERED";
+  | "BRAND_FORM_ANSWERED"
+  | "PERSONAL_REMINDER";
 
 export type NotificationPreference = {
   type: NotificationType;
@@ -100,6 +101,11 @@ export const NOTIFICATION_LABELS: Record<NotificationType, { title: string; desc
       title: "Brand form answers",
       description: "Someone answered a brand form you sent by link.",
     },
+    PERSONAL_REMINDER: {
+      title: "Your reminders",
+      description:
+        "A reminder you left for yourself on Home is due. Sent once, around the start of its day.",
+    },
   };
 
 /** Types that only make sense for one role; others are shown to everyone. */
@@ -111,6 +117,7 @@ const NOTIFICATION_ROLE_ONLY: Partial<Record<NotificationType, AccountRole[]>> =
   SOURCE_FILES_EXPIRING: ["CUSTOMER"],
   THANKS_RECEIVED: ["DESIGNER"],
   BRAND_FORM_ANSWERED: ["CUSTOMER"],
+  PERSONAL_REMINDER: ["CUSTOMER", "DESIGNER"],
 };
 
 export function notificationAppliesTo(type: NotificationType, role: AccountRole): boolean {
@@ -135,6 +142,7 @@ export const NOTIFICATION_ORDER: NotificationType[] = [
   "SOURCE_FILES_EXPIRING",
   "THANKS_RECEIVED",
   "BRAND_FORM_ANSWERED",
+  "PERSONAL_REMINDER",
 ];
 
 /** Types that belong to a feature the site owner can switch off. */

@@ -136,6 +136,8 @@ describe("/api/reminders", () => {
       userId: "user-1",
       text: "Call the printer",
       dueAt: new Date(dueAt),
+      // A coming reminder is still to be announced.
+      notifiedAt: null,
     });
   });
 
@@ -157,7 +159,11 @@ describe("/api/reminders", () => {
 
     const dueAt = soon();
     await PATCH(json("PATCH", { dueAt }), at("r1"));
-    expect(reminders.updateMany.mock.calls[2][0].data).toEqual({ dueAt: new Date(dueAt) });
+    // Moved to a coming day: its owner is told again when that day comes.
+    expect(reminders.updateMany.mock.calls[2][0].data).toEqual({
+      dueAt: new Date(dueAt),
+      notifiedAt: null,
+    });
 
     expect((await DELETE(json("DELETE"), at("r1"))).status).toBe(200);
     expect(reminders.deleteMany.mock.calls[0][0].where).toEqual({ id: "r1", userId: "user-1" });

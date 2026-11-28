@@ -11,6 +11,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { getCurrentUser } from "@/lib/auth";
 import { readReminderDay } from "@/lib/home/personal-reminders";
+import { notifiedAtFor } from "@/lib/home/reminder-notifications";
 import { prisma } from "@/lib/prisma";
 
 type Context = { params: Promise<{ id: string }> };
@@ -24,12 +25,14 @@ export async function PATCH(req: NextRequest, { params }: Context) {
   const { id } = await params;
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
 
-  const data: { doneAt?: Date | null; dueAt?: Date } = {};
+  const data: { doneAt?: Date | null; dueAt?: Date; notifiedAt?: Date | null } = {};
   if (typeof body?.done === "boolean") data.doneAt = body.done ? new Date() : null;
   if (body?.dueAt !== undefined) {
     const dueAt = readReminderDay(body.dueAt);
     if (!dueAt) return fail(400, "Choose a day for the reminder.");
     data.dueAt = dueAt;
+    // Moved to a later day: its owner is told again when that day comes.
+    data.notifiedAt = notifiedAtFor(dueAt);
   }
   if (!Object.keys(data).length) return fail(400, "Nothing to change.");
 

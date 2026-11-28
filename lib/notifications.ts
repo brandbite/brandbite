@@ -39,6 +39,7 @@ const ALL_TYPES: NotificationType[] = [
   "SOURCE_FILES_EXPIRING",
   "THANKS_RECEIVED",
   "BRAND_FORM_ANSWERED",
+  "PERSONAL_REMINDER",
 ];
 
 // ---------------------------------------------------------------------------

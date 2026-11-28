@@ -64,6 +64,7 @@ const ICONS: Partial<Record<NotificationType, IconName>> = {
   SOURCE_FILES_EXPIRING: "file",
   THANKS_RECEIVED: "check",
   BRAND_FORM_ANSWERED: "file-text",
+  PERSONAL_REMINDER: "calendar",
 };
 
 const REASONS: Record<NotificationType, string> = {
@@ -81,6 +82,7 @@ const REASONS: Record<NotificationType, string> = {
   SOURCE_FILES_EXPIRING: "your request includes source files",
   THANKS_RECEIVED: "a customer thanked you for your work",
   BRAND_FORM_ANSWERED: "someone answered a brand form you sent",
+  PERSONAL_REMINDER: "you left yourself a reminder on your Home page",
 };
 
 export function formatEmailDate(date: Date): string {

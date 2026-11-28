@@ -23,7 +23,13 @@ vi.mock("@/lib/prisma", () => ({
 
 import { GET, PUT } from "@/app/api/tools/favorites/route";
 
-import { RECOMMENDED_TOOL_IDS, sortTools, TOOL_CARD_COLORS, toolCardArt } from "../card-art";
+import {
+  RECOMMENDED_TOOL_IDS,
+  sortTools,
+  TOOL_CARD_COLORS,
+  TOOL_CARD_DARK_ART,
+  toolCardArt,
+} from "../card-art";
 import { HUB_TOOLS, toolsForRole } from "../registry";
 
 const put = (body: unknown) =>
@@ -50,13 +56,21 @@ describe("tool card pictures", () => {
       const art = toolCardArt(tool);
       expect(art, tool.id).not.toBeNull();
       expect(art!.background, tool.id).toMatch(/^#[0-9A-F]{6}$/);
+      expect(art!.backgroundDark, tool.id).toMatch(/^#[0-9A-F]{6}$/);
       expect(existsSync(join(process.cwd(), "public", art!.src)), art!.src).toBe(true);
+      if (art!.srcDark) {
+        expect(existsSync(join(process.cwd(), "public", art!.srcDark)), art!.srcDark).toBe(true);
+      }
     }
   });
 
   it("are only listed for tools in the registry", () => {
     const ids = new Set(HUB_TOOLS.map((tool) => tool.id));
-    for (const id of [...Object.keys(TOOL_CARD_COLORS), ...RECOMMENDED_TOOL_IDS]) {
+    for (const id of [
+      ...Object.keys(TOOL_CARD_COLORS),
+      ...RECOMMENDED_TOOL_IDS,
+      ...TOOL_CARD_DARK_ART,
+    ]) {
       expect(ids.has(id), id).toBe(true);
     }
   });
