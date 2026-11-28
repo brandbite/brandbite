@@ -244,6 +244,10 @@ model UserAccount {
   /// turn it off for themselves ("Don't suggest music").
   soundtrackSuggestions Boolean @default(true)
 
+  /// Hub tools this person starred on the "All tools" page (ids from
+  /// lib/tools/registry.ts), so their favorites follow them across devices.
+  favoriteToolIds String[] @default([])
+
   /// Soft-delete timestamp. When set, the account is considered anonymized
   /// (email rewritten to a placeholder, name cleared) and auth is refused.
   /// Ledger + ticket rows are retained for financial / audit compliance.

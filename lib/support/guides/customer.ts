@@ -1279,7 +1279,19 @@ export const CUSTOMER_GUIDES: SupportGuide[] = [
     summary: "Every tool you can use in brandbite on one page, and which ones are in your sidebar.",
     category: "Workspace",
     routes: ["/customer/tools", "/customer/tools/brand-voice-copy"],
-    keywords: ["all tools", "hub", "apps", "soon", "coming soon", "search", "find a tool"],
+    keywords: [
+      "all tools",
+      "toolbox",
+      "hub",
+      "apps",
+      "soon",
+      "coming soon",
+      "search",
+      "find a tool",
+      "favorites",
+      "star",
+      "recently opened",
+    ],
     related: ["ai-tools", "moodboards"],
     sections: [
       {
@@ -1287,18 +1299,30 @@ export const CUSTOMER_GUIDES: SupportGuide[] = [
         blocks: [
           {
             type: "p",
-            text: "**All tools**, under **Tools** in the sidebar, lists every tool you can use, grouped by what it is for. Click a card to open the tool.",
+            text: "**All tools**, under **Tools** in the sidebar, shows every tool you can use as a card with its picture, nine to a page. Click a card to open the tool.",
           },
           {
             type: "list",
             items: [
               {
-                term: "Find a tool",
-                text: "type part of a tool's name or what it does to narrow the list.",
+                term: "Search",
+                text: "type part of a tool's name or what it does to narrow the list. Press **/** to jump to the search box.",
               },
               {
                 term: "Category buttons",
-                text: "show one group at a time. **All** brings every group back.",
+                text: "show one group at a time, with how many tools it holds. **All tools** brings every group back.",
+              },
+              {
+                term: "Favorites",
+                text: "press the star on a card to keep a tool as a favorite, and **My favorites** to see only those. Favorites are kept on your account, so they are the same on every device.",
+              },
+              {
+                term: "Recently opened",
+                text: "the last tools you opened from this page, for a quick way back. This list is kept in the browser you are using.",
+              },
+              {
+                term: "Sorting and view",
+                text: "choose **Recommended**, **Name, A to Z** or **Recently opened**, and switch between cards and a compact list.",
               },
             ],
           },
@@ -1316,7 +1340,11 @@ export const CUSTOMER_GUIDES: SupportGuide[] = [
             items: [
               {
                 term: "Soon",
-                text: "the tool is being built. Its card has a dashed outline and can't be opened yet.",
+                text: "the tool is being built. Its card has no **Open tool** link yet.",
+              },
+              {
+                term: "Plan",
+                text: "the tool comes with a brandbite plan. You only see this label while your company has no plan.",
               },
               {
                 term: "Uses tokens",

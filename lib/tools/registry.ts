@@ -46,7 +46,7 @@ export type HubTool = {
   /** Stable id; safe to store (pins, usage, entitlements). */
   id: string;
   name: string;
-  /** One short line for cards. */
+  /** One short sentence for cards, on the dashboard and on the public tools page. */
   description: string;
   category: ToolCategory;
   icon: ToolIconKey;
@@ -76,7 +76,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "brand-guide",
     name: "Brand guide",
-    description: "Colors, logo, fonts and voice in one place",
+    description: "Your colors, logo, fonts and brand voice, together.",
     category: "brand",
     icon: "brandGuide",
     status: "live",
@@ -87,7 +87,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "color-studio",
     name: "Color Studio",
-    description: "Palettes, contrast checks, saved colors",
+    description: "Find palettes and check color contrast.",
     category: "brand",
     icon: "colorStudio",
     status: "live",
@@ -99,7 +99,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "brand-kit",
     name: "Brand kit",
-    description: "A starter kit of colors and fonts",
+    description: "A starter set of colors and fonts for a new brand.",
     category: "brand",
     icon: "brandKit",
     status: "live",
@@ -110,7 +110,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "brand-playlist",
     name: "Brand playlist",
-    description: "A playlist that sounds like your brand",
+    description: "A playlist that sounds like your brand.",
     category: "brand",
     icon: "playlist",
     status: "live",
@@ -121,7 +121,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "gradient-generator",
     name: "Gradient generator",
-    description: "Gradients from your colors, as CSS or image",
+    description: "Turn your colors into gradients, as CSS or an image.",
     category: "brand",
     icon: "gradient",
     status: "live",
@@ -132,7 +132,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "qr-code",
     name: "QR code",
-    description: "QR codes in your brand colors, with your logo",
+    description: "QR codes in your brand colors, with your logo.",
     category: "brand",
     icon: "qr",
     status: "live",
@@ -143,7 +143,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "type-scale",
     name: "Type scale",
-    description: "Heading and body sizes that fit together",
+    description: "Heading and body sizes that work together.",
     category: "brand",
     icon: "typeScale",
     status: "live",
@@ -154,7 +154,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "logo-pack",
     name: "Logo pack",
-    description: "PNG, favicon, profile image, color, black and white",
+    description: "Export your logo for every use.",
     category: "brand",
     icon: "logoPack",
     status: "live",
@@ -166,7 +166,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "email-signature",
     name: "Email signature",
-    description: "A signature in your brand color, with your logo",
+    description: "A signature with your logo and brand color.",
     category: "brand",
     icon: "signature",
     status: "live",
@@ -179,7 +179,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "ai-tools",
     name: "AI Tools",
-    description: "Generate text and images, edit photos",
+    description: "Generate text, images and fresh ideas.",
     category: "create",
     icon: "ai",
     status: "live",
@@ -191,7 +191,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "moodboards",
     name: "Moodboards",
-    description: "Collect references and directions",
+    description: "Collect references and set a direction.",
     category: "create",
     icon: "moodboards",
     status: "live",
@@ -202,7 +202,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "size-guide",
     name: "Size guide",
-    description: "Every social media image size",
+    description: "Every social media image size in one place.",
     category: "create",
     icon: "sizes",
     status: "live",
@@ -213,7 +213,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "templates",
     name: "Templates",
-    description: "Free design and marketing templates",
+    description: "Free design and marketing templates to start from.",
     category: "create",
     icon: "templates",
     status: "live",
@@ -224,7 +224,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "mockup-studio",
     name: "Mockup Studio",
-    description: "Your screenshot on a 3D phone, tablet or laptop",
+    description: "Put your design on a device in seconds.",
     category: "create",
     icon: "mockup",
     status: "live",
@@ -237,7 +237,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "social-resizer",
     name: "Social resizer",
-    description: "One image cropped to every platform size",
+    description: "One visual, ready for every platform.",
     category: "create",
     icon: "resizer",
     status: "live",
@@ -248,7 +248,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "image-converter",
     name: "Image converter",
-    description: "Convert and compress PNG, JPG and WebP",
+    description: "Convert and compress PNG, JPG and WebP.",
     category: "create",
     icon: "converter",
     status: "live",
@@ -259,7 +259,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "brand-voice-copy",
     name: "Brand-voice copy",
-    description: "Captions, slogans and ad copy in your voice",
+    description: "Write captions and copy in your voice.",
     category: "create",
     icon: "copy",
     status: "live",
@@ -271,7 +271,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "newsletter-builder",
     name: "Newsletter builder",
-    description: "An email newsletter in your brand, ready to send",
+    description: "Build beautiful emails with your brand.",
     category: "create",
     icon: "newsletter",
     status: "live",
@@ -283,7 +283,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "post-preview",
     name: "Post and ad preview",
-    description: "See a visual and its caption inside a feed or story",
+    description: "See your visual and caption in a feed or story.",
     category: "create",
     icon: "postPreview",
     status: "live",
@@ -340,7 +340,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "present-with-mockup",
     name: "Present with mockup",
-    description: "Show a delivery on a device",
+    description: "Show a delivery on a device, inside a request.",
     category: "requests",
     icon: "mockup",
     status: "live",
@@ -355,7 +355,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "brief-generator",
     name: "Brief generator",
-    description: "Turn an idea into a clear brief",
+    description: "Turn an idea into a clear design brief.",
     category: "plan",
     icon: "brief",
     status: "live",
@@ -366,7 +366,7 @@ export const HUB_TOOLS: HubTool[] = [
   {
     id: "cost-calculator",
     name: "Cost calculator",
-    description: "What the same work costs at an agency",
+    description: "See what the same work costs at an agency.",
     category: "plan",
     icon: "calculator",
     status: "live",
