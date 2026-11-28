@@ -15,11 +15,15 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { NextResponse, type NextRequest } from "next/server";
 
 import {
+  isNewsletterSourceName,
+  NEWSLETTER_CUT_DAILY_LIMIT,
   NEWSLETTER_IMAGE_DAILY_LIMIT,
   NEWSLETTER_LIBRARY_MAX,
+  newsletterCutKey,
   newsletterImageFolder,
   newsletterImageKey,
   newsletterImageProblem,
+  readCutRequest,
 } from "@/lib/newsletter/images";
 import { createR2Client, getR2BucketName, getR2PublicBaseUrl } from "@/lib/r2";
 import { rateLimit } from "@/lib/rate-limit";
@@ -39,11 +43,13 @@ export async function GET() {
   const base = getR2PublicBaseUrl();
   if (!base) return fail(503, "Image upload isn't set up yet.");
   try {
-    // Only this company's own folder is ever listed.
+    // Only this company's own folder is ever listed, and only its top level:
+    // the cuts made from these pictures sit one folder down and stay out.
     const listed = await createR2Client().send(
       new ListObjectsV2Command({
         Bucket: getR2BucketName(),
         Prefix: newsletterImageFolder(access.companyId),
+        Delimiter: "/",
         MaxKeys: 1000,
       }),
     );
@@ -78,6 +84,9 @@ export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as {
     contentType?: unknown;
     sizeBytes?: unknown;
+    /** Set when the file is a cut of a picture uploaded before: that picture's file name. */
+    source?: unknown;
+    cut?: unknown;
   } | null;
   const contentType = typeof body?.contentType === "string" ? body.contentType : "";
   const sizeBytes =
@@ -85,16 +94,29 @@ export async function POST(req: NextRequest) {
   const problem = newsletterImageProblem({ type: contentType, size: sizeBytes });
   if (problem) return fail(400, problem);
 
-  const limit = await rateLimit(`newsletter-image:${access.companyId}`, {
-    limit: NEWSLETTER_IMAGE_DAILY_LIMIT,
-    windowSeconds: 86400,
-  });
+  // A cut is stored under its original's name and its own numbers, inside the
+  // company's folder, so nothing in the request can point outside that folder.
+  const isCut = body?.source !== undefined || body?.cut !== undefined;
+  const cut = isCut ? readCutRequest(body?.cut) : null;
+  if (isCut && (!cut || !isNewsletterSourceName(body?.source) || contentType === "image/gif")) {
+    return fail(400, "That picture can't be cut. Upload it again.");
+  }
+
+  const limit = await rateLimit(
+    `${isCut ? "newsletter-cut" : "newsletter-image"}:${access.companyId}`,
+    {
+      limit: isCut ? NEWSLETTER_CUT_DAILY_LIMIT : NEWSLETTER_IMAGE_DAILY_LIMIT,
+      windowSeconds: 86400,
+    },
+  );
   if (!limit.allowed) {
     return fail(429, "Your company has uploaded a lot of images today. Try again tomorrow.");
   }
 
   try {
-    const key = newsletterImageKey(access.companyId, crypto.randomUUID(), contentType);
+    const key = cut
+      ? newsletterCutKey(access.companyId, body?.source as string, cut, contentType)
+      : newsletterImageKey(access.companyId, crypto.randomUUID(), contentType);
     const uploadUrl = await getSignedUrl(
       createR2Client(),
       new PutObjectCommand({

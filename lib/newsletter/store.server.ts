@@ -14,7 +14,7 @@ import { getToolAccess } from "@/lib/tools/entitlement.server";
 import { prisma } from "@/lib/prisma";
 
 import { NEWSLETTER_MAX_BYTES, readNewsletter, type NewsletterData } from "./newsletter";
-import { VERSION_EVERY_MS, VERSIONS_MAX } from "./saved";
+import { MANUAL_VERSIONS_MAX, VERSION_EVERY_MS, VERSIONS_MAX, type VersionReason } from "./saved";
 
 export const UNTITLED = "Untitled newsletter";
 
@@ -71,37 +71,56 @@ export function summarize(row: {
 }
 
 /**
- * Keeps a newsletter's state as an earlier version, unless one was kept in
- * the last few minutes, and drops the oldest beyond the limit. Never fails
- * the save it is part of: a missed version is better than lost work.
+ * Keeps a newsletter's state as a version to return to, and drops the oldest
+ * beyond the limit. A regular version (no reason) is skipped when one was
+ * kept in the last few minutes; one with a reason is always kept. Versions
+ * saved by hand have a limit of their own, so the editor's never push them
+ * out. Never
+ * throws, so it can't fail the save it is part of; answers whether the
+ * version was written.
  */
 export async function keepVersion(
   newsletterId: string,
   data: unknown,
   userId: string,
-): Promise<void> {
+  reason: VersionReason | null = null,
+  name: string | null = null,
+): Promise<boolean> {
   try {
-    const latest = await prisma.newsletterVersion.findFirst({
-      where: { newsletterId },
-      orderBy: { createdAt: "desc" },
-      select: { createdAt: true },
-    });
-    if (latest && Date.now() - latest.createdAt.getTime() < VERSION_EVERY_MS) return;
+    if (!reason) {
+      const latest = await prisma.newsletterVersion.findFirst({
+        where: { newsletterId },
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true },
+      });
+      if (latest && Date.now() - latest.createdAt.getTime() < VERSION_EVERY_MS) return false;
+    }
     const clean = readNewsletter(data);
-    if (!clean) return;
+    if (!clean) return false;
     await prisma.newsletterVersion.create({
-      data: { newsletterId, data: clean, createdById: userId },
+      data: {
+        newsletterId,
+        data: clean,
+        createdById: userId,
+        reason,
+        name: reason === "manual" ? name : null,
+      },
     });
+    const byHand = reason === "manual";
     const extra = await prisma.newsletterVersion.findMany({
-      where: { newsletterId },
+      where: byHand
+        ? { newsletterId, reason: "manual" }
+        : { newsletterId, OR: [{ reason: null }, { reason: { not: "manual" } }] },
       orderBy: { createdAt: "desc" },
-      skip: VERSIONS_MAX,
+      skip: byHand ? MANUAL_VERSIONS_MAX : VERSIONS_MAX,
       select: { id: true },
     });
     if (extra.length) {
       await prisma.newsletterVersion.deleteMany({ where: { id: { in: extra.map((v) => v.id) } } });
     }
+    return true;
   } catch (error) {
     console.error("[newsletters] keeping a version failed", error);
+    return false;
   }
 }

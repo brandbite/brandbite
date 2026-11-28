@@ -2210,6 +2210,15 @@ model NewsletterVersion {
   /// The builder's document as it was; read back through readNewsletter.
   data Json
 
+  /// Why this copy was kept: null for the regular one made while saving,
+  /// "ai" right after AI wrote into the newsletter, "restore" for the state
+  /// someone had just before they went back to an earlier version, "manual"
+  /// for one a person saved on purpose.
+  reason String?
+
+  /// The name a person gave a version they saved on purpose.
+  name String?
+
   createdById String?
   createdBy   UserAccount? @relation("NewsletterVersionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 

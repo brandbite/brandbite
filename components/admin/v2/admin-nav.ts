@@ -31,7 +31,6 @@ const EXTRA_PAGES: [string, string, string][] = [
   ["/admin/tickets", WORKSPACE_LABEL, "Requests"],
   ["/admin/completed-jobs", "Finance", "Completed requests"],
   ["/admin/consultations/settings", WORKSPACE_LABEL, "Consultation settings"],
-  ["/admin/plan-assignment", "Catalog", "Plan assignment"],
   ["/admin/profile", "Account", "Profile"],
   ["/admin/settings", "System", "Settings"],
   ["/admin/support", "System", "Support"],
@@ -39,7 +38,10 @@ const EXTRA_PAGES: [string, string, string][] = [
 
 export type PageEntry = { href: string; section: string; label: string };
 
-/** Every navigable admin page, for the command palette. */
+/**
+ * Every navigable admin page, for the command palette. Owner-only pages come
+ * from the sidebar list, so a site admin doesn't find them here either.
+ */
 export function getAdminPageIndex(isSiteOwner: boolean): PageEntry[] {
   const fromNav = getAdminSections(isSiteOwner).flatMap((s) =>
     s.items.map((i) => ({ href: i.href, section: s.label!, label: i.label })),
