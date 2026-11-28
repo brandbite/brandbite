@@ -6,8 +6,6 @@
 //           files and are never touched here. Run by the daily maintenance job.
 // -----------------------------------------------------------------------------
 
-import "server-only";
-
 import { ListObjectsV2Command } from "@aws-sdk/client-s3";
 
 import { createR2Client, deleteR2Objects, getR2BucketName } from "@/lib/r2";

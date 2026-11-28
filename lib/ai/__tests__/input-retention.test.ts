@@ -6,7 +6,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const r2Send = vi.fn();
 const deleteR2Objects = vi.fn();
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/r2", () => ({
   createR2Client: () => ({ send: (...args: unknown[]) => r2Send(...args) }),
   getR2BucketName: () => "bucket",
