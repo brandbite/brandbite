@@ -8,7 +8,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { getToolAccess, blocks, versions, newsletters } = vi.hoisted(() => ({
   getToolAccess: vi.fn(),
   blocks: { findMany: vi.fn(), count: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
-  versions: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
+  versions: {
+    findMany: vi.fn(),
+    findFirst: vi.fn(),
+    create: vi.fn(),
+    updateMany: vi.fn(),
+    deleteMany: vi.fn(),
+  },
   newsletters: { findFirst: vi.fn(), update: vi.fn() },
 }));
 
@@ -19,7 +25,11 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 import { PATCH } from "@/app/api/newsletters/[id]/route";
-import { GET as oneVersion } from "@/app/api/newsletters/[id]/versions/[versionId]/route";
+import {
+  DELETE as deleteVersion,
+  GET as oneVersion,
+  PATCH as renameVersion,
+} from "@/app/api/newsletters/[id]/versions/[versionId]/route";
 import { GET as listVersions, POST as keepNow } from "@/app/api/newsletters/[id]/versions/route";
 import { DELETE as deleteBlock } from "@/app/api/newsletters/blocks/[id]/route";
 import { GET as listBlocks, POST as keepBlock } from "@/app/api/newsletters/blocks/route";
@@ -225,9 +235,9 @@ describe("earlier versions", () => {
       reason: "manual",
       name: "Before the client call",
     });
-    // Only versions saved by hand are counted against their limit.
+    // Versions a person saved or named are counted against a limit of their own.
     expect(versions.findMany.mock.calls[0][0]).toMatchObject({
-      where: { newsletterId: "n1", reason: "manual" },
+      where: { newsletterId: "n1", OR: [{ reason: "manual" }, { name: { not: null } }] },
       skip: MANUAL_VERSIONS_MAX,
     });
 
@@ -236,6 +246,54 @@ describe("earlier versions", () => {
     expect(versions.create.mock.calls[1][0].data).toMatchObject({ reason: "restore", name: null });
     await keepNow(json("POST", { data: DATA, reason: "manual", name: "   " }), at({ id: "n1" }));
     expect(versions.create.mock.calls[2][0].data).toMatchObject({ reason: "manual", name: null });
+  });
+
+  it("can be renamed and deleted, only inside the asker's company", async () => {
+    const mine = { id: "v1", newsletterId: "n1", newsletter: { companyId: "company-1" } };
+    versions.updateMany.mockResolvedValue({ count: 1 });
+    const renamed = await renameVersion(
+      json("PATCH", { name: "  Sent to   the client " }),
+      at({ id: "n1", versionId: "v1" }),
+    );
+    expect(await renamed.json()).toEqual({ name: "Sent to the client" });
+    expect(versions.updateMany.mock.calls[0][0]).toEqual({
+      where: mine,
+      data: { name: "Sent to the client" },
+    });
+
+    // An empty name takes the name away; no name at all is refused.
+    const cleared = await renameVersion(
+      json("PATCH", { name: "  " }),
+      at({ id: "n1", versionId: "v1" }),
+    );
+    expect(await cleared.json()).toEqual({ name: null });
+    expect((await renameVersion(json("PATCH", {}), at({ id: "n1", versionId: "v1" }))).status).toBe(
+      400,
+    );
+
+    versions.deleteMany.mockResolvedValue({ count: 1 });
+    expect((await deleteVersion(json("DELETE"), at({ id: "n1", versionId: "v1" }))).status).toBe(
+      200,
+    );
+    expect(versions.deleteMany.mock.calls.at(-1)![0]).toEqual({ where: mine });
+
+    // Someone else's version, or one already gone, isn't found.
+    versions.updateMany.mockResolvedValue({ count: 0 });
+    versions.deleteMany.mockResolvedValue({ count: 0 });
+    expect(
+      (await renameVersion(json("PATCH", { name: "x" }), at({ id: "n1", versionId: "v9" }))).status,
+    ).toBe(404);
+    expect((await deleteVersion(json("DELETE"), at({ id: "n1", versionId: "v9" }))).status).toBe(
+      404,
+    );
+
+    getToolAccess.mockResolvedValue(NO_PLAN);
+    expect(
+      (await renameVersion(json("PATCH", { name: "x" }), at({ id: "n1", versionId: "v1" }))).status,
+    ).toBe(403);
+    expect((await deleteVersion(json("DELETE"), at({ id: "n1", versionId: "v1" }))).status).toBe(
+      403,
+    );
   });
 
   it("are listed and opened only inside the asker's company", async () => {

@@ -12,6 +12,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { GET as googleCalendarHealth } from "@/app/api/cron/google-calendar-health/route";
+import { runAiInputRetention } from "@/lib/ai/input-retention";
 import { moveFilesForAllCompanies } from "@/lib/source-files/move-to-connected-storage";
 import { sendMonthlyRecaps } from "@/lib/engagement/monthly-recap.server";
 import { runSourceFileRetention } from "@/lib/source-files/retention";
@@ -45,6 +46,14 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error("[cron/daily-maintenance] source file retention failed", error);
     results.sourceFiles = { error: "failed" };
+  }
+
+  try {
+    // Pictures uploaded as input for an AI tool, once they are 30 days old.
+    results.aiInputs = await runAiInputRetention();
+  } catch (error) {
+    console.error("[cron/daily-maintenance] AI input retention failed", error);
+    results.aiInputs = { error: "failed" };
   }
 
   try {

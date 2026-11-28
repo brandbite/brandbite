@@ -341,7 +341,10 @@ function ImageSourceField({
         <Button disabled={uploading} onClick={() => fileInput.current?.click()}>
           {uploading ? "Uploading…" : "Upload an image"}
         </Button>
-        <p className="mt-1.5 text-xs text-[var(--av2-text-2)]">PNG, JPG or WebP, up to 20 MB.</p>
+        <p className="mt-1.5 text-xs text-[var(--av2-text-2)]">
+          PNG, JPG or WebP, up to 20 MB. The file you upload is deleted after 30 days; your result
+          stays.
+        </p>
       </div>
       <p role="status" className="sr-only">
         {uploading ? "Uploading the image" : ""}

@@ -11,7 +11,10 @@ import { blockTypeInfo, cloneBlock, readNewsletter, type NewsletterBlock } from 
 export const SAVED_BLOCKS_MAX = 60;
 /** Versions kept by the editor itself per newsletter; older ones are dropped. */
 export const VERSIONS_MAX = 40;
-/** Versions a person saved on purpose, kept apart so the editor's own never push them out. */
+/**
+ * Versions a person saved on purpose or gave a name, kept apart so the
+ * editor's own never push them out.
+ */
 export const MANUAL_VERSIONS_MAX = 20;
 export const VERSION_NAME_MAX = 60;
 /** A regular version is written when the last one is at least this old. */

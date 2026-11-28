@@ -123,7 +123,13 @@ export default function CustomerMembersPage() {
   const [tab, setTab] = useState<MembersTab>("members");
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>(ALL_ROLES);
-  const [page, setPage] = useState(1);
+  // The page belongs to the filters it was chosen under: when a filter changes
+  // the list starts again from the first page. Derived instead of reset in an
+  // effect, so a late effect can never undo a page the person just picked.
+  const filterKey = JSON.stringify([query, roleFilter]);
+  const [paging, setPaging] = useState({ key: filterKey, page: 1 });
+  const page = paging.key === filterKey ? paging.page : 1;
+  const setPage = (next: number) => setPaging({ key: filterKey, page: next });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draftRole, setDraftRole] = useState<CompanyRoleString | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -230,9 +236,6 @@ export default function CustomerMembersPage() {
   const filtering = query.trim() !== "" || roleFilter !== ALL_ROLES;
 
   const confirmDiscard = useUnsavedChanges(roleDirty, "Member role");
-
-  // A filter change always starts again from the first page.
-  useEffect(() => setPage(1), [query, roleFilter]);
 
   const selectMember = async (id: string) => {
     if (id === selectedId) return;

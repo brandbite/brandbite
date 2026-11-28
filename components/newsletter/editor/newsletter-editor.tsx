@@ -199,7 +199,21 @@ const versionTime = (iso: string) =>
     minute: "2-digit",
   });
 
+/** "7:41 PM" for today, "Nov 27, 7:41 PM" for another day. */
+const shortTime = (iso: string) => {
+  const when = new Date(iso);
+  const today = when.toDateString() === new Date().toDateString();
+  return when.toLocaleString("en", {
+    ...(today ? {} : { day: "numeric", month: "short" }),
+    hour: "numeric",
+    minute: "2-digit",
+  });
+};
+
 const BAR_BUTTON = `inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[var(--cs-border)] bg-[var(--cs-surface)] px-3 text-[13px] font-semibold whitespace-nowrap hover:border-[var(--cs-text)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-[var(--cs-border)] ${TOOL_FOCUS}`;
+
+/** A small button inside a row of the History list. */
+const ROW_BUTTON = `inline-flex h-8 shrink-0 items-center justify-center rounded-md px-2 text-[13px] hover:bg-[var(--cs-border)] ${TOOL_FOCUS}`;
 
 const strokeIcon = (d: string) => (
   <svg
@@ -246,6 +260,9 @@ export function NewsletterEditor() {
 
   // ---- Opening: a kept newsletter, a template, or the browser's draft ----
   const [savedId, setSavedId] = useState<string | null>(null);
+  /** When the account last took a save, and when the person last saved a version by hand. */
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [savedByHandAt, setSavedByHandAt] = useState<string | null>(null);
   const savedIdRef = useRef<string | null>(null);
   const savedJson = useRef("");
   const started = useRef(false);
@@ -254,11 +271,21 @@ export function NewsletterEditor() {
     if (!ready || started.current) return;
     started.current = true;
     const accent = access.brandColors[0]?.hex ?? DEFAULT_ACCENT;
-    const open = (data: NewsletterData, id: string | null = null) => {
+    const open = (data: NewsletterData, id: string | null = null, at: string | null = null) => {
       savedIdRef.current = id;
       savedJson.current = JSON.stringify(data);
       setSavedId(id);
+      setSavedAt(at);
       setHistory(startHistory(data));
+      if (!id) return;
+      // When this newsletter was last saved by hand, for the note beside the Save button.
+      fetch(`/api/newsletters/${id}/versions`, { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((body: { versions?: NewsletterVersionSummary[] } | null) => {
+          const byHand = body?.versions?.find((version) => version.reason === "manual");
+          if (byHand) setSavedByHandAt((current) => current ?? byHand.createdAt);
+        })
+        .catch(() => {});
     };
     const fresh = (templateId: string | null): NewsletterData => {
       const wanted = findTemplate(templateId);
@@ -283,10 +310,11 @@ export function NewsletterEditor() {
           });
           const body = (await res.json().catch(() => null)) as {
             data?: unknown;
+            newsletter?: { updatedAt?: string };
             error?: string;
           } | null;
           const data = res.ok ? readNewsletter(body?.data, makeId) : null;
-          if (data) return open(data, id);
+          if (data) return open(data, id, body?.newsletter?.updatedAt ?? null);
           setLoadError(body?.error ?? "That newsletter couldn't be opened.");
         } catch {
           setLoadError("That newsletter couldn't be opened. Check your connection and try again.");
@@ -366,6 +394,7 @@ export function NewsletterEditor() {
           }
           savedJson.current = json;
           setSaveState("saved");
+          setSavedAt(new Date().toISOString());
           setSaveError(null);
           // Anything typed while this was on its way gets its own save.
           setSaveTick((tick) => tick + 1);
@@ -545,6 +574,8 @@ export function NewsletterEditor() {
     if (menu === "history") return setMenu(null);
     setMenu("history");
     setVersions(null);
+    setRenaming(null);
+    setDeleting(null);
     if (!savedIdRef.current) return setVersions([]);
     try {
       const res = await fetch(`/api/newsletters/${savedIdRef.current}/versions`, {
@@ -562,9 +593,34 @@ export function NewsletterEditor() {
   const [versionName, setVersionName] = useState("");
   const [keeping, setKeeping] = useState(false);
   const saveVersion = async () => {
-    if (!doc || !savedIdRef.current || keeping) return;
+    if (!doc || keeping) return;
     setKeeping(true);
     try {
+      // A newsletter nothing was changed in yet isn't in the account: put it there first.
+      if (!savedIdRef.current) {
+        if (saving.current) throw new Error("Still saving. Try again in a moment.");
+        saving.current = true;
+        try {
+          const made = await fetch("/api/newsletters", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ data: doc }),
+          });
+          const answer = (await made.json().catch(() => null)) as {
+            newsletter?: { id: string };
+            error?: string;
+          } | null;
+          if (!made.ok || !answer?.newsletter) throw new Error(answer?.error ?? "");
+          savedIdRef.current = answer.newsletter.id;
+          savedJson.current = JSON.stringify(doc);
+          setSavedId(answer.newsletter.id);
+          setSaveState("saved");
+          setSavedAt(new Date().toISOString());
+          window.history.replaceState(null, "", `?id=${answer.newsletter.id}`);
+        } finally {
+          saving.current = false;
+        }
+      }
       const res = await fetch(`/api/newsletters/${savedIdRef.current}/versions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -574,7 +630,11 @@ export function NewsletterEditor() {
       if (!res.ok) throw new Error(body?.error ?? "");
       setVersionName("");
       setMenu(null);
-      setMessage({ kind: "ok", text: "This version is saved. Find it under History." });
+      setSavedByHandAt(new Date().toISOString());
+      setMessage({
+        kind: "ok",
+        text: "Saved. This version stays under History, where you can return to it.",
+      });
     } catch (error) {
       setMessage({
         kind: "error",
@@ -582,6 +642,53 @@ export function NewsletterEditor() {
       });
     } finally {
       setKeeping(false);
+    }
+  };
+
+  // ---- Renaming and deleting a version, from its row in the list ----
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const versionFailed = (error: unknown, fallback: string) =>
+    setMessage({ kind: "error", text: (error instanceof Error && error.message) || fallback });
+  const renameVersion = async () => {
+    if (!renaming || !savedIdRef.current) return;
+    const { id } = renaming;
+    try {
+      const res = await fetch(`/api/newsletters/${savedIdRef.current}/versions/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: renaming.name }),
+      });
+      const body = (await res.json().catch(() => null)) as {
+        name?: string | null;
+        error?: string;
+      } | null;
+      if (!res.ok) throw new Error(body?.error ?? "");
+      setVersions(
+        (current) =>
+          current?.map((version) =>
+            version.id === id ? { ...version, name: body?.name ?? null } : version,
+          ) ?? null,
+      );
+      setRenaming(null);
+    } catch (error) {
+      versionFailed(error, "The version couldn't be renamed.");
+    }
+  };
+  const deleteVersion = async (id: string) => {
+    if (!savedIdRef.current) return;
+    try {
+      const res = await fetch(`/api/newsletters/${savedIdRef.current}/versions/${id}`, {
+        method: "DELETE",
+      });
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok && res.status !== 404) throw new Error(body?.error ?? "");
+      const left = (versions ?? []).filter((version) => version.id !== id);
+      setVersions(left);
+      setSavedByHandAt(left.find((version) => version.reason === "manual")?.createdAt ?? null);
+      setDeleting(null);
+    } catch (error) {
+      versionFailed(error, "The version couldn't be deleted.");
     }
   };
 
@@ -996,14 +1103,14 @@ export function NewsletterEditor() {
     saveState === "saving"
       ? "Saving…"
       : saveState === "saved"
-        ? "Saved to your account"
+        ? `Autosaved${savedAt ? ` ${shortTime(savedAt)}` : ""}`
         : saveState === "local"
           ? "Kept in this browser"
           : saveState === "error"
             ? "Not saved"
             : pro
               ? savedId
-                ? "Saved to your account"
+                ? `Autosaved${savedAt ? ` ${shortTime(savedAt)}` : ""}`
                 : "Not saved yet"
               : "Kept in this browser";
 
@@ -1166,6 +1273,12 @@ export function NewsletterEditor() {
             className={`text-[13px] leading-5 max-[767px]:hidden ${saveState === "error" ? "font-semibold text-[var(--cs-danger)]" : "text-[var(--cs-muted)]"}`}
           >
             {saveLabel}
+            {pro && savedByHandAt && saveState !== "error" ? (
+              <span className="max-[1279px]:hidden">
+                {" "}
+                · Saved by you {shortTime(savedByHandAt)}
+              </span>
+            ) : null}
           </span>
           {saveState === "error" && pro ? (
             <button
@@ -1201,6 +1314,19 @@ export function NewsletterEditor() {
               </button>
             </div>
 
+            {pro ? (
+              <button
+                type="button"
+                disabled={keeping}
+                onClick={() => void saveVersion()}
+                title="Keeps the newsletter as it is now as a version you can return to. Your work is also saved by itself as you go."
+                className={BAR_BUTTON}
+              >
+                {strokeIcon("M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6")}
+                {keeping ? "Saving…" : "Save"}
+              </button>
+            ) : null}
+
             {pro && savedId ? (
               <div className="relative">
                 <button
@@ -1213,7 +1339,7 @@ export function NewsletterEditor() {
                   History
                 </button>
                 {menu === "history" ? (
-                  <div className="absolute top-11 right-0 z-50 w-[300px] rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] p-2 shadow-xl">
+                  <div className="absolute top-11 right-0 z-50 w-[360px] max-w-[92vw] rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] p-2 shadow-xl">
                     <p className="px-2 py-1.5 text-[11px] leading-4 font-bold tracking-[0.08em] text-[var(--cs-muted)] uppercase">
                       Versions
                     </p>
@@ -1248,24 +1374,106 @@ export function NewsletterEditor() {
                     ) : versions.length ? (
                       <ul className="max-h-[320px] overflow-y-auto">
                         {versions.map((version) => (
-                          <li key={version.id}>
-                            <button
-                              type="button"
-                              onClick={() => void restoreVersion(version)}
-                              className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-[13px] leading-5 hover:bg-[var(--cs-background)] ${TOOL_FOCUS}`}
-                            >
-                              <span>
-                                <span className="block">
-                                  {version.name ?? versionTime(version.createdAt)}
+                          <li
+                            key={version.id}
+                            className="flex min-h-[52px] items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] leading-5 hover:bg-[var(--cs-background)]"
+                          >
+                            {renaming?.id === version.id ? (
+                              <form
+                                onSubmit={(event) => {
+                                  event.preventDefault();
+                                  void renameVersion();
+                                }}
+                                className="flex min-w-0 flex-1 items-center gap-1.5"
+                              >
+                                <input
+                                  type="text"
+                                  autoFocus
+                                  aria-label="Name for this version"
+                                  placeholder="Name"
+                                  value={renaming.name}
+                                  maxLength={VERSION_NAME_MAX}
+                                  onChange={(event) =>
+                                    setRenaming({ id: version.id, name: event.target.value })
+                                  }
+                                  className={`h-8 min-w-0 flex-1 rounded-lg border border-[var(--cs-border)] bg-[var(--cs-surface)] px-2 text-[13px] ${TOOL_FOCUS}`}
+                                />
+                                <button type="submit" className={ROW_BUTTON}>
+                                  Save
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setRenaming(null)}
+                                  className={ROW_BUTTON}
+                                >
+                                  Cancel
+                                </button>
+                              </form>
+                            ) : deleting === version.id ? (
+                              <>
+                                <span className="min-w-0 flex-1">
+                                  Delete this version for good?
                                 </span>
-                                <span className="block text-[12px] leading-[18px] text-[var(--cs-muted)]">
-                                  {version.name ? `${versionTime(version.createdAt)} · ` : ""}
-                                  {versionLabel(version.reason)}
-                                  {version.by ? ` · ${version.by}` : ""}
+                                <button
+                                  type="button"
+                                  onClick={() => void deleteVersion(version.id)}
+                                  className={`${ROW_BUTTON} text-[var(--cs-danger)]`}
+                                >
+                                  Delete
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDeleting(null)}
+                                  className={ROW_BUTTON}
+                                >
+                                  Keep
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <span className="min-w-0 flex-1">
+                                  <span className="block truncate">
+                                    {version.name ?? versionTime(version.createdAt)}
+                                  </span>
+                                  <span className="block text-[12px] leading-[18px] text-[var(--cs-muted)]">
+                                    {version.name ? `${versionTime(version.createdAt)} · ` : ""}
+                                    {versionLabel(version.reason)}
+                                    {version.by ? ` · ${version.by}` : ""}
+                                  </span>
                                 </span>
-                              </span>
-                              <span className="font-semibold">Open</span>
-                            </button>
+                                <button
+                                  type="button"
+                                  aria-label="Rename this version"
+                                  title="Rename"
+                                  onClick={() => {
+                                    setDeleting(null);
+                                    setRenaming({ id: version.id, name: version.name ?? "" });
+                                  }}
+                                  className={`${ROW_BUTTON} w-8 px-0`}
+                                >
+                                  {strokeIcon("M4 20l4-1 11-11-3-3L5 16zM14 7l3 3")}
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label="Delete this version"
+                                  title="Delete"
+                                  onClick={() => {
+                                    setRenaming(null);
+                                    setDeleting(version.id);
+                                  }}
+                                  className={`${ROW_BUTTON} w-8 px-0`}
+                                >
+                                  {strokeIcon("M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13")}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void restoreVersion(version)}
+                                  className={`${ROW_BUTTON} font-semibold`}
+                                >
+                                  Open
+                                </button>
+                              </>
+                            )}
                           </li>
                         ))}
                       </ul>
