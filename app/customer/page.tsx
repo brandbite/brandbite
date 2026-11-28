@@ -48,6 +48,7 @@ import {
   IconConsultation,
   IconMoodboards,
 } from "@/components/navigation/nav-icons";
+import { RemindersCard } from "@/components/home/reminders-card";
 import { HERO_GREETING } from "@/lib/home/hero";
 import {
   customerReminders,
@@ -406,6 +407,8 @@ export default function CustomerHomePage() {
             />
             <BrandReadyCard />
           </div>
+
+          <RemindersCard />
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] [&>*:only-child]:lg:col-span-2">
             <section className="min-w-0 rounded-2xl border border-[var(--av2-border)] bg-[var(--av2-surface)] p-6">
