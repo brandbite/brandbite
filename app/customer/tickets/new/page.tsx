@@ -19,7 +19,7 @@ import { DRAFT_ATTACHMENT_SELECT, draftToClient } from "@/lib/ticket-drafts";
 export default async function CustomerNewTicketPage({
   searchParams,
 }: {
-  searchParams: Promise<{ jobTypeId?: string; draft?: string }>;
+  searchParams: Promise<{ jobTypeId?: string; draft?: string; brief?: string }>;
 }) {
   const user = await getCurrentUserOrThrow();
 
@@ -140,6 +140,7 @@ export default async function CustomerNewTicketPage({
         tags={tags as unknown as TagOption[]}
         initialJobTypeId={initialJobTypeId}
         initialDraft={draftRow ? draftToClient(draftRow) : null}
+        initialAiBrief={params.brief === "ai"}
         aiEnabled={aiEnabled}
         // When the global flag is off, force-hide tag UI for everyone —
         // including OWNER/PM who would otherwise see the create-tag chip

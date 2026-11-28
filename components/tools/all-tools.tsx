@@ -12,7 +12,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { IconSearch } from "@/components/admin/v2/icons";
 import { TOOL_ICONS } from "@/components/tools/tool-icons";
@@ -38,7 +38,14 @@ const FOCUS =
   "focus-visible:ring-2 focus-visible:ring-[var(--av2-accent)] focus-visible:ring-offset-2 focus-visible:outline-none";
 const CARD =
   "rounded-2xl border border-[var(--av2-border)] bg-[var(--av2-surface)] transition-[border-color,box-shadow] duration-200";
-const CARD_HOVER = "hover:border-[#FFB899] hover:shadow-[0_6px_20px_rgba(37,37,37,0.04)]";
+const CARD_HOVER =
+  "hover:border-[#FFB899] hover:shadow-[0_6px_20px_rgba(37,37,37,0.04)] dark:hover:border-[#C27555]";
+/** A tool card's text area in the dark theme, from the owner's card guide. */
+const TOOL_CARD_DARK = "dark:bg-[#222329]";
+// Orange words and their soft fill, readable on the light and on the dark surface.
+const ORANGE_TEXT = "text-[#D9480F] dark:text-[#FF8A5C]";
+const ORANGE_FILL = "bg-[#FFF1E9] dark:bg-[#3A2418]";
+const ORANGE_HOVER = "hover:bg-[#FFF1E9] dark:hover:bg-[#3A2418]";
 const PILL =
   "inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap";
 
@@ -146,17 +153,34 @@ function ToolArt({ tool, className }: { tool: HubTool; className: string }) {
   return (
     <span
       aria-hidden
-      className={`relative block overflow-hidden rounded-[10px] ${className}`}
-      style={{ background: art?.background ?? "var(--av2-bg)" }}
+      className={`relative block overflow-hidden rounded-[10px] bg-[var(--art)] dark:bg-[var(--art-dark)] ${className}`}
+      style={
+        {
+          "--art": art?.background ?? "var(--av2-bg)",
+          "--art-dark": art?.backgroundDark ?? "var(--av2-bg)",
+        } as CSSProperties
+      }
     >
       {art ? (
-        <Image
-          src={art.src}
-          alt=""
-          fill
-          sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 100vw"
-          className="object-contain p-3"
-        />
+        <>
+          <Image
+            src={art.src}
+            alt=""
+            fill
+            sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 100vw"
+            className={`object-contain p-3 ${art.srcDark ? "dark:hidden" : ""}`}
+          />
+          {/* Drawn for the dark tone; the picture above takes its place in the light theme. */}
+          {art.srcDark ? (
+            <Image
+              src={art.srcDark}
+              alt=""
+              fill
+              sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 100vw"
+              className="hidden object-contain p-3 dark:block"
+            />
+          ) : null}
+        </>
       ) : (
         <span className="absolute inset-0 grid place-items-center text-[var(--av2-text-2)]">
           <Icon width={32} height={32} />
@@ -193,7 +217,7 @@ function ToolCard({
       aria-label={favorite ? `Remove ${tool.name} from favorites` : `Add ${tool.name} to favorites`}
       title={favorite ? "Remove from favorites" : "Add to favorites"}
       onClick={onFavorite}
-      className={`relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--av2-surface)] text-[var(--av2-text-2)] hover:text-[var(--av2-text)] ${FOCUS}`}
+      className={`relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--av2-surface)] text-[var(--av2-text-2)] hover:text-[var(--av2-text)] dark:bg-[#222329] ${FOCUS}`}
     >
       <Star filled={favorite} />
     </button>
@@ -204,8 +228,7 @@ function ToolCard({
       href={href}
       onClick={onOpen}
       aria-label={`${openLabel}: ${tool.name}`}
-      className={`inline-flex items-center gap-1.5 rounded-md text-sm font-semibold after:absolute after:inset-0 after:rounded-2xl ${FOCUS}`}
-      style={{ color: "#D9480F" }}
+      className={`inline-flex items-center gap-1.5 rounded-md text-sm font-semibold after:absolute after:inset-0 after:rounded-2xl ${ORANGE_TEXT} ${FOCUS}`}
     >
       {openLabel}
       {stroke(ARROW, 16)}
@@ -214,7 +237,9 @@ function ToolCard({
 
   if (view === "list") {
     return (
-      <li className={`relative flex items-center gap-4 p-3 pr-4 ${CARD} ${href ? CARD_HOVER : ""}`}>
+      <li
+        className={`relative flex items-center gap-4 p-3 pr-4 ${CARD} ${TOOL_CARD_DARK} ${href ? CARD_HOVER : ""}`}
+      >
         <ToolArt tool={tool} className="h-[72px] w-[108px] shrink-0 max-[479px]:hidden" />
         <span className="min-w-0 flex-1">
           <ToolChips tool={tool} showPlan={showPlan} />
@@ -232,7 +257,7 @@ function ToolCard({
   }
 
   return (
-    <li className={`relative flex flex-col ${CARD} ${href ? CARD_HOVER : ""}`}>
+    <li className={`relative flex flex-col ${CARD} ${TOOL_CARD_DARK} ${href ? CARD_HOVER : ""}`}>
       <div className="relative m-3 mb-0">
         <ToolArt tool={tool} className="aspect-[5/2] w-full" />
         <span className="absolute -top-1.5 -right-1.5">{star}</span>
@@ -422,15 +447,15 @@ export function AllTools({ role }: { role: ToolRole }) {
           type="button"
           aria-pressed={favoritesOnly}
           onClick={() => setFavoritesOnly((on) => !on)}
-          className={`inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold ${FOCUS} ${
-            favoritesOnly ? "bg-[#FFF1E9]" : "bg-[var(--av2-surface)] hover:bg-[#FFF1E9]"
+          className={`inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold ${ORANGE_TEXT} ${FOCUS} ${
+            favoritesOnly ? ORANGE_FILL : `bg-[var(--av2-surface)] ${ORANGE_HOVER}`
           }`}
-          style={{ borderColor: ACCENT, color: "#D9480F" }}
+          style={{ borderColor: ACCENT }}
         >
           <Star filled={favoritesOnly} />
           My favorites
           {favorites.length ? (
-            <span className="rounded-full bg-[#FFE9DD] px-2 py-0.5 text-xs leading-4">
+            <span className="rounded-full bg-[#FFE9DD] px-2 py-0.5 text-xs leading-4 text-[#B5400F]">
               {favorites.length}
             </span>
           ) : null}
@@ -592,7 +617,7 @@ export function AllTools({ role }: { role: ToolRole }) {
       </p>
 
       {visible.length === 0 ? (
-        <div className={`mt-4 px-6 py-12 text-center ${CARD}`}>
+        <div className={`mt-4 px-6 py-12 text-center ${CARD} ${TOOL_CARD_DARK}`}>
           <p className="text-lg leading-[26px] font-semibold">
             {favoritesOnly && !needle && filter === "all"
               ? "No favorites yet"
@@ -639,7 +664,7 @@ export function AllTools({ role }: { role: ToolRole }) {
       {shown.length > 0 ? (
         <nav
           aria-label="Pages of tools"
-          className={`mt-6 flex flex-wrap items-center justify-between gap-3 px-5 py-3 ${CARD}`}
+          className={`mt-6 flex flex-wrap items-center justify-between gap-3 px-5 py-3 ${CARD} ${TOOL_CARD_DARK}`}
         >
           <p className="text-sm leading-5">
             Showing {start + 1}–{start + visible.length} of {shown.length}{" "}
@@ -689,7 +714,9 @@ export function AllTools({ role }: { role: ToolRole }) {
       ) : null}
 
       {boardHref ? (
-        <div className={`mt-6 flex flex-wrap items-center gap-4 px-5 py-4 ${CARD}`}>
+        <div
+          className={`mt-6 flex flex-wrap items-center gap-4 px-5 py-4 ${CARD} ${TOOL_CARD_DARK}`}
+        >
           <span
             aria-hidden
             className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#FFF1E9]"
@@ -708,8 +735,8 @@ export function AllTools({ role }: { role: ToolRole }) {
           </span>
           <Link
             href={boardHref}
-            className={`inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-semibold hover:bg-[#FFF1E9] ${FOCUS}`}
-            style={{ borderColor: ACCENT, color: "#D9480F" }}
+            className={`inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-semibold ${ORANGE_TEXT} ${ORANGE_HOVER} ${FOCUS}`}
+            style={{ borderColor: ACCENT }}
           >
             Go to board
             {stroke(ARROW, 16)}

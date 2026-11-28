@@ -16,6 +16,7 @@ import {
   REMINDERS_MAX,
   type PersonalReminder,
 } from "@/lib/home/personal-reminders";
+import { notifiedAtFor } from "@/lib/home/reminder-notifications";
 import { prisma } from "@/lib/prisma";
 
 const fail = (status: number, error: string) => NextResponse.json({ error }, { status });
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
       return fail(409, `You have ${REMINDERS_MAX} open reminders. Mark one done to add another.`);
     }
     const row = await prisma.personalReminder.create({
-      data: { userId: user.id, text, dueAt },
+      data: { userId: user.id, text, dueAt, notifiedAt: notifiedAtFor(dueAt) },
       select: { id: true, text: true, dueAt: true },
     });
     return NextResponse.json({ reminder: shape(row) }, { status: 201 });

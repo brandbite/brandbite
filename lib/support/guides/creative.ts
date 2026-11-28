@@ -321,7 +321,7 @@ export const CREATIVE_GUIDES: SupportGuide[] = [
           },
           {
             type: "tip",
-            text: "A reminder is for a day, not a time of day, and it shows here on Home only: brandbite does not send an email or a notification for it.",
+            text: "A reminder is for a day, not a time of day. When its day comes you get a notification and an email, once, around the start of the day (the evening before in some time zones). A reminder you add for today is not announced: you have just written it. You can switch either off under **Settings → Notifications → Your reminders**.",
           },
         ],
       },

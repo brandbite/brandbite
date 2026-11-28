@@ -293,8 +293,8 @@ export const CUSTOMER_GUIDES: SupportGuide[] = [
                 text: "a greeting for the time of day, how many requests aren't Done yet (opens the **Board**) and your token balance. **Balance** opens **Tokens**.",
               },
               {
-                term: "New request and Book a consultation",
-                text: "**New request** shows to Owners, Project managers and Members. **Book a consultation** shows to Owners and Project managers, who are the ones who can book.",
+                term: "New request, Write a brief with AI and Book a consultation",
+                text: "**New request** and **Write a brief with AI** show to Owners, Project managers and Members. **Write a brief with AI** opens a new request with the **Fill with AI** box ready: describe what you need in plain words and the AI fills the title, brief, service and priority for you to check. It uses tokens like the other AI tools. **Book a consultation** shows to Owners and Project managers, who are the ones who can book.",
               },
               {
                 term: "The four cards under the banner",
@@ -346,7 +346,7 @@ export const CUSTOMER_GUIDES: SupportGuide[] = [
           },
           {
             type: "tip",
-            text: "A reminder is for a day, not a time of day, and it shows here on Home only: brandbite does not send an email or a notification for it.",
+            text: "A reminder is for a day, not a time of day. When its day comes you get a notification and an email, once, around the start of the day (the evening before in some time zones). A reminder you add for today is not announced: you have just written it. You can switch either off under **Settings → Notifications → Your reminders**.",
           },
         ],
       },

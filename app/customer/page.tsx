@@ -353,6 +353,12 @@ export default function CustomerHomePage() {
                   New request
                 </ButtonLink>
               ) : null}
+              {canCreate ? (
+                <ButtonLink href="/customer/tickets/new?brief=ai">
+                  <IconAiTools width={18} height={18} />
+                  Write a brief with AI
+                </ButtonLink>
+              ) : null}
               {canBookConsultation(companyRole) ? (
                 <ButtonLink href="/customer/consultation">
                   <IconConsultation width={18} height={18} />

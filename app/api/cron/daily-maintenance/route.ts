@@ -13,6 +13,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { GET as googleCalendarHealth } from "@/app/api/cron/google-calendar-health/route";
 import { runAiInputRetention } from "@/lib/ai/input-retention";
+import { sendReminderNotifications } from "@/lib/home/reminder-notifications";
 import { moveFilesForAllCompanies } from "@/lib/source-files/move-to-connected-storage";
 import { sendMonthlyRecaps } from "@/lib/engagement/monthly-recap.server";
 import { runSourceFileRetention } from "@/lib/source-files/retention";
@@ -46,6 +47,14 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error("[cron/daily-maintenance] source file retention failed", error);
     results.sourceFiles = { error: "failed" };
+  }
+
+  try {
+    // Reminders people left for themselves whose day has come: bell and email, once each.
+    results.reminders = await sendReminderNotifications();
+  } catch (error) {
+    console.error("[cron/daily-maintenance] reminder notifications failed", error);
+    results.reminders = { error: "failed" };
   }
 
   try {

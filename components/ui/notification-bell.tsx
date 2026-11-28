@@ -55,6 +55,7 @@ const TYPE_ICONS: Record<string, string> = {
   THANKS_RECEIVED: "\u{1F49C}",
   SUPPORT_GUIDE_CHANGED: "\u{1F4D8}",
   BRAND_FORM_ANSWERED: "\u{1F4DD}",
+  PERSONAL_REMINDER: "\u23F0",
 };
 
 // ---------------------------------------------------------------------------
@@ -192,6 +193,13 @@ export function NotificationBell({
       if (notif.type === "WITHDRAWAL_UPDATED" && role === "creative") {
         setOpen(false);
         router.push("/creative/withdrawals");
+        return;
+      }
+
+      // A reminder the person left for themselves lives on their Home.
+      if (notif.type === "PERSONAL_REMINDER" && role !== "admin") {
+        setOpen(false);
+        router.push(`/${role}`);
         return;
       }
 

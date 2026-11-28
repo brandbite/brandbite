@@ -103,6 +103,8 @@ type Props = {
   aiEnabled?: boolean;
   /** A saved draft to carry on with. */
   initialDraft?: TicketDraftClient | null;
+  /** Open with the "Fill with AI" box ready to type in (Home's "Write a brief with AI"). */
+  initialAiBrief?: boolean;
   /** Tells a parent which draft this form is saving to. */
   onDraftChange?: (draftId: string) => void;
   /** Lets a parent dialog ask before closing. Resolves true when it's safe to close. */
@@ -211,6 +213,7 @@ export default function NewTicketForm({
   initialJobTypeId,
   aiEnabled = false,
   initialDraft = null,
+  initialAiBrief = false,
   onDraftChange,
   closeGuardRef,
 }: Props) {
@@ -337,7 +340,7 @@ export default function NewTicketForm({
   // AI assist drawer state — the AI brief textarea used to be its own
   // banner block above the form. It's now an opt-in drawer inside the
   // Brief section so the customer reads "Brief" as a single concept.
-  const [briefAiOpen, setBriefAiOpen] = useState(false);
+  const [briefAiOpen, setBriefAiOpen] = useState(initialAiBrief);
 
   // ---------------------------------------------------------------------------
   // Company role (for limited access / billing-only users)
@@ -827,6 +830,12 @@ export default function NewTicketForm({
       setConfirmingDelete(false);
     }
   };
+
+  // Arriving from "Write a brief with AI": the cursor starts in the AI box,
+  // which also brings it into view.
+  useEffect(() => {
+    if (initialAiBrief) document.getElementById(`${ids}-ai`)?.focus();
+  }, [initialAiBrief, ids]);
 
   // ---------------------------------------------------------------------------
   // AI brief parsing — take the free-text brief, call the AI tool, pre-fill

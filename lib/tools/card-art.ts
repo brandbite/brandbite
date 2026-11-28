@@ -2,21 +2,30 @@
 // @file: lib/tools/card-art.ts
 // @purpose: The picture and background color each hub tool's card shows on
 //           the "All tools" page, and the order tools come in by default.
-//           Colors follow the owner's card color guide (2026-11-28): a flat
-//           pastel behind the picture, fixed per tool, never reassigned when
-//           the list is sorted or filtered. Pictures are made by
+//           Colors follow the owner's card color guides (2026-11-28, dark
+//           tones 2026-11-29): a flat tone behind the picture, fixed per
+//           tool, never reassigned when the list is sorted or filtered. The
+//           pictures are shown as they are: no filter, no glow. Three tools
+//           have a second picture drawn for the dark theme. Pictures are made by
 //           scripts/make-tool-card-art.mjs into public/tools/cards.
 // -----------------------------------------------------------------------------
 
 import type { HubTool, ToolCategory } from "./registry";
 
-const PEACH = "#FFF1E9";
-const LAVENDER = "#F1EDFC";
-const SAGE = "#EDF6F1";
-const CREAM = "#FAF3E7";
+/** A color family: the flat tone behind a picture in the light theme and in the dark one. */
+type CardColor = { light: string; dark: string };
 
-/** Tool id → the pastel behind its picture. A tool without an entry shows its icon instead. */
-export const TOOL_CARD_COLORS: Record<string, string> = {
+const PEACH: CardColor = { light: "#FFF1E9", dark: "#352923" };
+const LAVENDER: CardColor = { light: "#F1EDFC", dark: "#2E2940" };
+const SAGE: CardColor = { light: "#EDF6F1", dark: "#233630" };
+const CREAM: CardColor = { light: "#FAF3E7", dark: "#363125" };
+
+/**
+ * Tool id → the color family behind its picture. The family is fixed per
+ * tool; the theme only changes its tone. A tool without an entry shows its
+ * icon instead.
+ */
+export const TOOL_CARD_COLORS: Record<string, CardColor> = {
   "brand-guide": PEACH,
   "color-studio": SAGE,
   "brand-kit": PEACH,
@@ -41,10 +50,28 @@ export const TOOL_CARD_COLORS: Record<string, string> = {
   "cost-calculator": CREAM,
 };
 
-/** The card picture of a tool, or null when it has none yet. */
-export function toolCardArt(tool: HubTool): { src: string; background: string } | null {
-  const background = TOOL_CARD_COLORS[tool.id];
-  return background ? { src: `/tools/cards/${tool.id}.webp`, background } : null;
+/**
+ * Tools with a picture of their own for the dark theme, where the light one
+ * has dark parts that vanish on the dark tone (the owner's set, 2026-11-29).
+ * Every other tool shows the same picture in both themes.
+ */
+export const TOOL_CARD_DARK_ART = new Set(["brand-playlist", "mockup-studio", "image-converter"]);
+
+/**
+ * The card picture of a tool with its two background tones, or null when it
+ * has none yet. `srcDark` is set only for tools with a dark-theme picture.
+ */
+export function toolCardArt(
+  tool: HubTool,
+): { src: string; srcDark: string | null; background: string; backgroundDark: string } | null {
+  const color = TOOL_CARD_COLORS[tool.id];
+  if (!color) return null;
+  return {
+    src: `/tools/cards/${tool.id}.webp`,
+    srcDark: TOOL_CARD_DARK_ART.has(tool.id) ? `/tools/cards/${tool.id}-dark.webp` : null,
+    background: color.light,
+    backgroundDark: color.dark,
+  };
 }
 
 /** The small category label on a card: its background and text color. */

@@ -56,6 +56,7 @@ const SUBJECT_MAP: Record<NotificationType, string> = {
   SOURCE_FILES_EXPIRING: "Your source files will be deleted soon",
   THANKS_RECEIVED: "A customer thanked you",
   BRAND_FORM_ANSWERED: "Your brand form was answered",
+  PERSONAL_REMINDER: "Reminder",
 };
 
 const HEADINGS: Partial<Record<NotificationType, string>> = {
@@ -96,6 +97,9 @@ function getCTAUrl(
   if (type === "BRAND_FORM_ANSWERED") {
     return `${baseUrl}/customer/brand`;
   }
+  if (type === "PERSONAL_REMINDER" && recipientRole !== "admin") {
+    return `${baseUrl}/${recipientRole}`;
+  }
   if (type === "WITHDRAWAL_UPDATED" && recipientRole === "creative") {
     return `${baseUrl}/creative/withdrawals`;
   }
@@ -128,6 +132,7 @@ const CTA_LABELS: Record<NotificationType, string> = {
   SOURCE_FILES_EXPIRING: "Download your files",
   THANKS_RECEIVED: "View request",
   BRAND_FORM_ANSWERED: "Read the answers",
+  PERSONAL_REMINDER: "Open your reminders",
 };
 
 function getSecondaryLink(

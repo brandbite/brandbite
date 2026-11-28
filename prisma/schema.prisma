@@ -124,6 +124,7 @@ enum NotificationType {
   SOURCE_FILES_EXPIRING // Source files on brandbite storage are about to be deleted
   THANKS_RECEIVED // A customer thanked the creative when approving a request
   BRAND_FORM_ANSWERED // Someone answered a brand form the customer sent by link
+  PERSONAL_REMINDER // A reminder the person left for themselves on Home is due
 }
 
 // --- CMS Content ---
@@ -3329,6 +3330,10 @@ model PersonalReminder {
 
   /// Set when the owner marks it done; done reminders are no longer shown.
   doneAt DateTime?
+
+  /// Set when the owner has been told (bell and email), or when the reminder
+  /// was already due as it was written; cleared when it is moved to a later day.
+  notifiedAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
