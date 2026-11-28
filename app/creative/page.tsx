@@ -46,6 +46,7 @@ import {
   type AttentionItem,
   type RecentItem as RecentCard,
 } from "@/components/home/home-ui";
+import { RemindersCard } from "@/components/home/reminders-card";
 import { IconColorStudio, IconMoodboards, IconPortfolio } from "@/components/navigation/nav-icons";
 import { IconTools } from "@/components/tools/tool-icons";
 import { HERO_GREETING } from "@/lib/home/hero";
@@ -480,6 +481,8 @@ export default function CreativeHomePage() {
               </div>
             ) : null}
           </div>
+
+          <RemindersCard />
 
           {recent.length > 0 ? (
             <section aria-labelledby="home-recent">

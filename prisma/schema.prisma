@@ -336,6 +336,7 @@ model UserAccount {
   // Color tools
   savedPalettes         SavedPalette[]         @relation("SavedPaletteCreatedBy")
   newsletters           Newsletter[]           @relation("NewsletterCreatedBy")
+  personalReminders     PersonalReminder[]
   newsletterVersions    NewsletterVersion[]    @relation("NewsletterVersionCreatedBy")
   newsletterSavedBlocks NewsletterSavedBlock[] @relation("NewsletterSavedBlockCreatedBy")
 
@@ -3310,4 +3311,27 @@ model BrandQuestionnaire {
   updatedAt DateTime @updatedAt
 
   @@index([brandId, status])
+}
+
+// A note someone leaves for themselves on their dashboard Home ("remind me to
+// send the logo files on Friday"). Only its owner ever sees it. It is shown
+// on Home from its day on, until it is marked done.
+model PersonalReminder {
+  id String @id @default(cuid())
+
+  userId String
+  user   UserAccount @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  text String
+
+  /// The start of the day it is for, in the owner's own time zone when set.
+  dueAt DateTime
+
+  /// Set when the owner marks it done; done reminders are no longer shown.
+  doneAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, doneAt, dueAt])
 }

@@ -36,7 +36,13 @@ const EXTRA_PAGES: [string, string, string][] = [
   ["/admin/support", "System", "Support"],
 ];
 
-export type PageEntry = { href: string; section: string; label: string };
+export type PageEntry = {
+  href: string;
+  section: string;
+  label: string;
+  /** More words the entry is found by (a request's code, say), not shown. */
+  keywords?: string;
+};
 
 /**
  * Every navigable admin page, for the command palette. Owner-only pages come

@@ -29,6 +29,7 @@ import {
   getDashboardBreadcrumb,
   getDashboardNav,
   getDashboardPageIndex,
+  loadRequestEntries,
   isDashboardLeafActive,
   type DashboardRole,
 } from "./dashboard-nav";
@@ -92,6 +93,7 @@ export function DashboardShell({ role, children }: { role: DashboardRole; childr
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   const nav = getDashboardNav(role);
+  const loadFound = useCallback(() => loadRequestEntries(role), [role]);
   const [detailLabel, setDetailLabel] = useState<string | null>(null);
   const crumbs = withDetailLabel(getDashboardBreadcrumb(role, pathname), detailLabel);
   const menuHrefs = { profileHref: `/${role}/profile`, settingsHref: `/${role}/settings` };
@@ -361,6 +363,8 @@ export function DashboardShell({ role, children }: { role: DashboardRole; childr
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         pages={getDashboardPageIndex(role)}
+        loadFound={loadFound}
+        placeholder="Search pages and requests…"
       />
     </UnsavedChangesProvider>
   );

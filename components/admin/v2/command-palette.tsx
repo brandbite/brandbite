@@ -1,8 +1,10 @@
 // -----------------------------------------------------------------------------
 // @file: components/admin/v2/command-palette.tsx
-// @purpose: "Search workspace" (⌘K / Ctrl+K) — a jump-to-page palette over
-//           every admin route. Client-only, no backend search: it filters
-//           the admin page index by label and section.
+// @purpose: "Search workspace" (⌘K / Ctrl+K): a jump-to palette over the
+//           pages of a workspace, filtered by label and section. A workspace
+//           can also hand it things that are only found by typing (the
+//           dashboards hand it the person's requests); those are loaded each
+//           time the palette opens.
 // -----------------------------------------------------------------------------
 
 "use client";
@@ -12,14 +14,26 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { PageEntry } from "./admin-nav";
 import { useConfirmDiscard } from "./unsaved-changes";
 
+/** Most found things (requests) listed at once; typing more narrows them. */
+const FOUND_MAX = 8;
+
 export function CommandPalette({
   open,
   onClose,
   pages,
+  loadFound,
+  placeholder = "Search pages…",
 }: {
   open: boolean;
   onClose: () => void;
   pages: PageEntry[];
+  /**
+   * Things found only by typing, such as a person's requests: loaded when the
+   * palette opens, listed after the pages, never shown before a word is typed.
+   */
+  loadFound?: () => Promise<PageEntry[]>;
+  /** What the box says it searches, e.g. "Search pages and requests…". */
+  placeholder?: string;
 }) {
   const router = useRouter();
   const confirmDiscard = useConfirmDiscard();
@@ -28,13 +42,31 @@ export function CommandPalette({
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
 
+  const [found, setFound] = useState<PageEntry[]>([]);
+
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return pages;
-    return pages.filter(
-      (p) => p.label.toLowerCase().includes(q) || p.section.toLowerCase().includes(q),
-    );
-  }, [pages, query]);
+    const has = (p: PageEntry) =>
+      p.label.toLowerCase().includes(q) ||
+      p.section.toLowerCase().includes(q) ||
+      (p.keywords?.toLowerCase().includes(q) ?? false);
+    return [...pages.filter(has), ...found.filter(has).slice(0, FOUND_MAX)];
+  }, [pages, found, query]);
+
+  // Loaded on every opening, so a request made a minute ago is found.
+  useEffect(() => {
+    if (!open || !loadFound) return;
+    let live = true;
+    loadFound()
+      .then((entries) => {
+        if (live) setFound(entries);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [open, loadFound]);
 
   useEffect(() => {
     if (!open) return;
@@ -93,7 +125,7 @@ export function CommandPalette({
           aria-expanded="true"
           aria-controls={listId}
           aria-activedescendant={results[active] ? `${listId}-${active}` : undefined}
-          placeholder="Search pages…"
+          placeholder={placeholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="h-14 w-full border-b border-[var(--av2-border)] bg-transparent px-5 text-base text-[var(--av2-text)] placeholder:text-[var(--av2-text-2)] focus:outline-none"
@@ -101,7 +133,7 @@ export function CommandPalette({
         <ul id={listId} role="listbox" className="max-h-[50vh] overflow-y-auto p-2">
           {results.length === 0 && (
             <li className="px-3 py-6 text-center text-sm text-[var(--av2-text-2)]">
-              No pages match “{query}”.
+              Nothing matches “{query}”.
             </li>
           )}
           {results.map((p, i) => (

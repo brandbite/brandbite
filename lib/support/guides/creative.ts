@@ -78,7 +78,7 @@ export const CREATIVE_GUIDES: SupportGuide[] = [
             items: [
               {
                 term: "Search workspace",
-                text: "jumps to any page in your dashboard. Click it, or press **Ctrl K** (**⌘K** on a Mac).",
+                text: "jumps to any page in your dashboard, and finds your requests by title or code (for example **WEB-12**). Click it, or press **Ctrl K** (**⌘K** on a Mac). Requests show once you start typing.",
               },
               {
                 term: "Help",
@@ -276,6 +276,10 @@ export const CREATIVE_GUIDES: SupportGuide[] = [
                 text: "your most recent payout request and its status. **View withdrawals** opens Withdrawals.",
               },
               {
+                term: "Your reminders",
+                text: "notes you leave for yourself for a day. See below.",
+              },
+              {
                 term: "Pick up where you left off",
                 text: "the three things you touched last: open requests and moodboards.",
               },
@@ -284,6 +288,40 @@ export const CREATIVE_GUIDES: SupportGuide[] = [
           {
             type: "tip",
             text: "If you haven't picked any skills yet, the page starts with a **Welcome to brandbite!** checklist. Select your skills first so requests can be assigned to you.",
+          },
+        ],
+      },
+      {
+        heading: "Your reminders",
+        blocks: [
+          {
+            type: "p",
+            text: "Notes you leave for yourself. Type what to remember, choose a day (**Today**, **Tomorrow**, **In 3 days**, **Next week** or **Pick a day**) and click **Add**. Only you see your reminders.",
+          },
+          {
+            type: "list",
+            items: [
+              {
+                term: "When it shows",
+                text: "a reminder is listed right away with its day. From that day on it counts as due: the day turns orange for today and red once it has passed, and the number next to the title counts the due ones.",
+              },
+              {
+                term: "Done",
+                text: "click the circle in front of a reminder when you have dealt with it. **Undo** brings it back for a few seconds.",
+              },
+              {
+                term: "Snooze",
+                text: "moves the reminder to tomorrow, three days on or next week.",
+              },
+              {
+                term: "Delete",
+                text: "the **×** removes a reminder you no longer need.",
+              },
+            ],
+          },
+          {
+            type: "tip",
+            text: "A reminder is for a day, not a time of day, and it shows here on Home only: brandbite does not send an email or a notification for it.",
           },
         ],
       },
