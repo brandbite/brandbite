@@ -57,7 +57,7 @@ export const ADMIN_GUIDES: SupportGuide[] = [
               { term: "Breadcrumb", text: "shows which section and page you're on." },
               {
                 term: "Search workspace",
-                text: "jumps to any admin page by name, including pages without a sidebar entry (Requests, Completed requests, Consultation settings, Plan assignment). Press **Ctrl K** (**⌘K** on a Mac) from anywhere. It searches page names, not data.",
+                text: "jumps to any admin page by name, including pages without a sidebar entry (Requests, Completed requests, Consultation settings). Press **Ctrl K** (**⌘K** on a Mac) from anywhere. It searches page names, not data.",
               },
               {
                 term: "Help",

@@ -16,10 +16,12 @@ import {
   cleanName,
   fail,
   incomingNewsletter,
+  keepVersion,
   newsletterOwner,
   summarize,
   UNTITLED,
 } from "@/lib/newsletter/store.server";
+import { readVersionReason } from "@/lib/newsletter/saved";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
@@ -65,6 +67,9 @@ export async function POST(req: NextRequest) {
         createdById: owner.userId,
       },
     });
+    // A newsletter first saved right after AI wrote it starts with that state kept.
+    const reason = readVersionReason(body?.version);
+    if (reason) await keepVersion(row.id, row.data, owner.userId, reason);
     return NextResponse.json({ newsletter: summarize(row) }, { status: 201 });
   } catch (error) {
     console.error("[newsletters] POST failed", error);

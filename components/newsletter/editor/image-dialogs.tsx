@@ -1,9 +1,10 @@
 // -----------------------------------------------------------------------------
 // @file: components/newsletter/editor/image-dialogs.tsx
 // @purpose: The two windows behind a picture field in the newsletter editor,
-//           for customers who can upload: cutting a chosen picture to a shape
-//           before it is uploaded, and picking one of the pictures the
-//           company uploaded before.
+//           for customers who can upload: cutting a picture to a shape (a
+//           file just chosen, or one uploaded before, whose cut can be
+//           changed any time), and picking one of the pictures the company
+//           uploaded before.
 // -----------------------------------------------------------------------------
 
 "use client";
@@ -14,8 +15,17 @@ import { studioButtonClasses } from "@/components/colors/studio/studio-button";
 import { cropPreviewStyle } from "@/components/image-tools/crop-editor";
 import { TOOL_ERROR, TOOL_FOCUS, TOOL_HINT } from "@/components/tools/tool-ui";
 import { DEFAULT_CROP, MAX_CROP_ZOOM, panCrop, type CropAdjust } from "@/lib/image-tools/fit";
-import { NEWSLETTER_IMAGE_SHAPES, type NewsletterImageShape } from "@/lib/newsletter/images";
-import { uploadNewsletterImage, type NewsletterLibraryImage } from "@/lib/newsletter/upload.client";
+import {
+  NEWSLETTER_IMAGE_SHAPES,
+  type NewsletterImageShape,
+  type StoredNewsletterImage,
+} from "@/lib/newsletter/images";
+import {
+  fetchStoredNewsletterImage,
+  recutNewsletterImage,
+  uploadNewsletterImage,
+  type NewsletterLibraryImage,
+} from "@/lib/newsletter/upload.client";
 
 const DIALOG =
   "m-auto w-[min(94vw,720px)] rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-surface)] p-0 text-[var(--cs-text)] backdrop:bg-black/50";
@@ -30,51 +40,69 @@ function useOpenDialog() {
   return ref;
 }
 
+/** The picture being cut: a file just chosen, or one the company uploaded before. */
+export type CropSource = { file: File } | { stored: StoredNewsletterImage };
+
 /**
- * Cut a picture before it is uploaded: choose a shape, drag the picture
- * inside the frame, zoom in. GIFs are uploaded as they are, because cutting
- * one would lose its animation.
+ * Cut a picture: choose a shape, drag the picture inside the frame, zoom in.
+ * A new file is uploaded whole and then cut, so the same window can open
+ * again later on the uploaded picture, at the cut it has, to change it. GIFs
+ * are uploaded as they are, because cutting one would lose its animation.
  */
 export function ImageCropDialog({
-  file,
+  source,
   onUploaded,
   onClose,
 }: {
-  file: File;
+  source: CropSource;
   onUploaded: (url: string) => void;
   onClose: () => void;
 }) {
+  const file = "file" in source ? source.file : null;
+  const stored = "stored" in source ? source.stored : null;
   const dialogRef = useOpenDialog();
   const frameRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; crop: CropAdjust } | null>(null);
   const titleId = useId();
   const zoomId = useId();
-  const [picture, setPicture] = useState<{ url: string; width: number; height: number } | null>(
-    null,
-  );
-  const [shape, setShape] = useState<NewsletterImageShape["id"]>("original");
-  const [crop, setCrop] = useState<CropAdjust>(DEFAULT_CROP);
+  const [picture, setPicture] = useState<{
+    blob: Blob;
+    url: string;
+    width: number;
+    height: number;
+  } | null>(null);
+  // An uploaded picture opens at the cut it has now.
+  const [shape, setShape] = useState<NewsletterImageShape["id"]>(stored?.cut?.shape ?? "original");
+  const [crop, setCrop] = useState<CropAdjust>(stored?.cut?.crop ?? DEFAULT_CROP);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const animated = file.type === "image/gif";
+  const animated = file?.type === "image/gif";
 
-  // Read the picture's size, and show it from the device until it is uploaded.
+  // Read the picture's size and show it from memory: the chosen file, or the
+  // uploaded picture fetched whole (not the cut the email shows).
   useEffect(() => {
-    const url = URL.createObjectURL(file);
     let live = true;
-    createImageBitmap(file)
-      .then((bitmap) => {
-        if (live) setPicture({ url, width: bitmap.width, height: bitmap.height });
-        bitmap.close();
-      })
-      .catch(() => {
-        if (live) setFailure("That file couldn't be read as an image.");
+    let url: string | null = null;
+    (async () => {
+      const blob = file ?? (await fetchStoredNewsletterImage(stored!));
+      const bitmap = await createImageBitmap(blob).catch(() => {
+        throw new Error("That file couldn't be read as an image.");
       });
+      const size = { width: bitmap.width, height: bitmap.height };
+      bitmap.close();
+      if (!live) return;
+      url = URL.createObjectURL(blob);
+      setPicture({ blob, url, ...size });
+    })().catch((error) => {
+      if (live) {
+        setFailure(error instanceof Error ? error.message : "That picture couldn't be opened.");
+      }
+    });
     return () => {
       live = false;
-      URL.revokeObjectURL(url);
+      if (url) URL.revokeObjectURL(url);
     };
-  }, [file]);
+  }, [file, stored]);
 
   const ratio =
     NEWSLETTER_IMAGE_SHAPES.find((option) => option.id === shape)?.ratio ??
@@ -82,10 +110,15 @@ export function ImageCropDialog({
   const target = { width: 1000, height: Math.round(1000 / ratio) };
 
   const upload = async () => {
+    if (!picture) return;
     setBusy(true);
     setFailure(null);
     try {
-      onUploaded(await uploadNewsletterImage(file, animated ? undefined : { ratio, crop }));
+      onUploaded(
+        stored
+          ? await recutNewsletterImage(picture.blob, stored, { shape, crop })
+          : await uploadNewsletterImage(file!, animated ? undefined : { shape, crop }),
+      );
     } catch (error) {
       setFailure(error instanceof Error ? error.message : "The upload didn't go through.");
       setBusy(false);
@@ -106,7 +139,7 @@ export function ImageCropDialog({
       <div className="flex flex-col gap-4 p-6 max-[767px]:p-5">
         <div>
           <h2 id={titleId} className="text-lg leading-7 font-semibold">
-            Prepare the picture
+            {stored ? "Crop the picture" : "Prepare the picture"}
           </h2>
           <p className={TOOL_HINT}>
             {animated
@@ -143,7 +176,7 @@ export function ImageCropDialog({
             <div
               ref={frameRef}
               role="img"
-              aria-label="The part of the picture that will be uploaded"
+              aria-label="The part of the picture the email will show"
               onPointerDown={(event) => {
                 if (animated) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
@@ -220,7 +253,7 @@ export function ImageCropDialog({
             onClick={() => void upload()}
             className={studioButtonClasses("primary")}
           >
-            {busy ? "Uploading…" : "Upload"}
+            {stored ? (busy ? "Saving…" : "Use this crop") : busy ? "Uploading…" : "Upload"}
           </button>
         </div>
       </div>

@@ -100,6 +100,15 @@ export const ADMIN_NAV: NavConfig = {
       label: "Catalog",
       items: [
         { href: "/admin/plans", label: "Plans", icon: IconCatalog },
+        // SITE_OWNER only: links a company to a plan without checkout. The
+        // API in app/api/admin/plan-assignment re-checks the role
+        // (canAssignCompanyPlan).
+        {
+          href: "/admin/plan-assignment",
+          label: "Plan assignment",
+          icon: IconCatalog,
+          ownerOnly: true,
+        },
         { href: "/admin/job-types", label: "Services", icon: IconCatalog },
         { href: "/admin/job-type-categories", label: "Categories", icon: IconCatalog },
       ],

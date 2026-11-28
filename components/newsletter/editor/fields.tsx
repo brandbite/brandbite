@@ -13,9 +13,10 @@ import { useId, useState, type ReactNode } from "react";
 import { UploadIcon } from "@/components/colors/studio/icons";
 import { TOOL_ERROR, TOOL_FOCUS, TOOL_HINT } from "@/components/tools/tool-ui";
 import { imageUrlProblem, NEWSLETTER_TEXT_MAX } from "@/lib/newsletter/newsletter";
+import { readStoredNewsletterImage } from "@/lib/newsletter/images";
 import { NEWSLETTER_UPLOAD_ACCEPT } from "@/lib/newsletter/upload.client";
 
-import { ImageCropDialog, ImageLibraryDialog } from "./image-dialogs";
+import { ImageCropDialog, ImageLibraryDialog, type CropSource } from "./image-dialogs";
 
 export const FIELD_LABEL = "text-[13px] leading-5 font-semibold";
 export const FIELD_INPUT = `h-10 w-full rounded-lg border border-[var(--cs-border)] bg-[var(--cs-surface)] px-3 text-sm ${TOOL_FOCUS}`;
@@ -382,9 +383,11 @@ export function ImageField({
   hint?: string;
 }) {
   const id = useId();
-  /** The file chosen from the device, while it is being cut and uploaded. */
-  const [picked, setPicked] = useState<File | null>(null);
+  /** The picture in the cutting window: a file just chosen, or an uploaded one being cut again. */
+  const [cutting, setCutting] = useState<CropSource | null>(null);
   const [library, setLibrary] = useState(false);
+  /** Set when the picture here is one of the company's uploads (PNG or JPG), so its cut can be changed. */
+  const stored = canUpload ? readStoredNewsletterImage(value) : null;
   const [failure, setFailure] = useState<string | null>(null);
   const problem = imageUrlProblem(value);
 
@@ -419,7 +422,8 @@ export function ImageField({
               className="sr-only"
               onChange={(event) => {
                 setFailure(null);
-                setPicked(event.target.files?.[0] ?? null);
+                const file = event.target.files?.[0];
+                setCutting(file ? { file } : null);
                 event.target.value = "";
               }}
             />
@@ -427,23 +431,39 @@ export function ImageField({
           <button type="button" onClick={() => setLibrary(true)} className={SMALL_BUTTON}>
             Your pictures
           </button>
+          {stored ? (
+            <button type="button" onClick={() => setCutting({ stored })} className={SMALL_BUTTON}>
+              Crop
+            </button>
+          ) : null}
         </div>
       ) : null}
-      {picked ? (
+      {cutting ? (
         <ImageCropDialog
-          file={picked}
+          source={cutting}
           onUploaded={(url) => {
-            setPicked(null);
+            setCutting(null);
             onChange(url);
           }}
-          onClose={() => setPicked(null)}
+          onClose={() => setCutting(null)}
         />
       ) : null}
-      {library ? <ImageLibraryDialog onPick={onChange} onClose={() => setLibrary(false)} /> : null}
+      {library ? (
+        <ImageLibraryDialog
+          onPick={(url) => {
+            // A picture from the library is kept whole, so it goes through the
+            // cutting window: that is where it gets a size an email can carry.
+            const picture = readStoredNewsletterImage(url);
+            if (picture) setCutting({ stored: picture });
+            else onChange(url);
+          }}
+          onClose={() => setLibrary(false)}
+        />
+      ) : null}
       <p className={`mt-1.5 text-[13px] leading-5 text-[var(--cs-muted)]`}>
         {hint ??
           (canUpload
-            ? "Upload it, pick one you uploaded before, or paste the https address of an image on the web."
+            ? "Upload it, pick one you uploaded before, or paste the https address of an image on the web. An uploaded picture can be cropped again any time."
             : "An email shows a picture only from the web: paste its https address.")}
       </p>
       <p role="alert" className={`mt-1 ${TOOL_ERROR} empty:hidden`}>

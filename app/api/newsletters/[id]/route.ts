@@ -19,6 +19,7 @@ import {
   newsletterOwner,
   summarize,
 } from "@/lib/newsletter/store.server";
+import { readVersionReason } from "@/lib/newsletter/saved";
 import { prisma } from "@/lib/prisma";
 
 type Context = { params: Promise<{ id: string }> };
@@ -72,9 +73,12 @@ export async function PATCH(req: NextRequest, { params }: Context) {
       const data = readNewsletter(existing.data);
       if (data) change.data = { ...data, name: change.name };
     }
-    // What it was before this change is kept as an earlier version, at most one every few minutes.
-    if (body?.data !== undefined) await keepVersion(id, existing.data, owner.userId);
     const row = await prisma.newsletter.update({ where: { id }, data: change });
+    // What was just saved is kept as a version to return to: at most one every
+    // few minutes, and always when the save says why it matters (AI just wrote).
+    if (body?.data !== undefined) {
+      await keepVersion(id, row.data, owner.userId, readVersionReason(body.version));
+    }
     return NextResponse.json({ newsletter: summarize(row) });
   } catch (error) {
     console.error("[newsletters] PATCH failed", error);

@@ -20,7 +20,7 @@ vi.mock("@/lib/prisma", () => ({
 
 import { PATCH } from "@/app/api/newsletters/[id]/route";
 import { GET as oneVersion } from "@/app/api/newsletters/[id]/versions/[versionId]/route";
-import { GET as listVersions } from "@/app/api/newsletters/[id]/versions/route";
+import { GET as listVersions, POST as keepNow } from "@/app/api/newsletters/[id]/versions/route";
 import { DELETE as deleteBlock } from "@/app/api/newsletters/blocks/[id]/route";
 import { GET as listBlocks, POST as keepBlock } from "@/app/api/newsletters/blocks/route";
 import { EMPTY_NEWSLETTER, newBlock } from "@/lib/newsletter/newsletter";
@@ -28,6 +28,7 @@ import {
   placeSavedBlock,
   SAVED_BLOCKS_MAX,
   savedBlockName,
+  MANUAL_VERSIONS_MAX,
   VERSION_EVERY_MS,
   VERSIONS_MAX,
 } from "@/lib/newsletter/saved";
@@ -140,12 +141,53 @@ describe("blocks kept for reuse", () => {
 });
 
 describe("earlier versions", () => {
-  it("are written when a newsletter is saved, with what it was before the change", async () => {
+  it("are written when a newsletter is saved, with what was just saved", async () => {
     await PATCH(json("PATCH", { data: { ...DATA, subject: "Changed" } }), at({ id: "n1" }));
     expect(versions.create).toHaveBeenCalledTimes(1);
     const kept = versions.create.mock.calls[0][0].data;
-    expect(kept).toMatchObject({ newsletterId: "n1", createdById: "user-1" });
-    expect(kept.data.subject).toBe("Hi");
+    expect(kept).toMatchObject({ newsletterId: "n1", createdById: "user-1", reason: null });
+    // The time on a version is the time of the state inside it.
+    expect(kept.data.subject).toBe("Changed");
+  });
+
+  it("are always written right after AI wrote, however recent the last one is", async () => {
+    versions.findFirst.mockResolvedValue({ createdAt: new Date() });
+    await PATCH(
+      json("PATCH", { data: { ...DATA, subject: "By AI" }, version: "ai" }),
+      at({ id: "n1" }),
+    );
+    expect(versions.create).toHaveBeenCalledTimes(1);
+    expect(versions.create.mock.calls[0][0].data).toMatchObject({ reason: "ai" });
+    expect(versions.create.mock.calls[0][0].data.data.subject).toBe("By AI");
+
+    // A reason the server doesn't know is an ordinary save.
+    await PATCH(json("PATCH", { data: DATA, version: "whatever" }), at({ id: "n1" }));
+    expect(versions.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("keep what someone has before they go back, and say so when that fails", async () => {
+    versions.findFirst.mockResolvedValue({ createdAt: new Date() });
+    newsletters.findFirst.mockResolvedValue({ id: "n1" });
+    const body = { data: { ...DATA, subject: "Mine" }, reason: "restore" };
+    const res = await keepNow(json("POST", body), at({ id: "n1" }));
+    expect(res.status).toBe(201);
+    expect(versions.create.mock.calls[0][0].data).toMatchObject({
+      newsletterId: "n1",
+      reason: "restore",
+    });
+    expect(versions.create.mock.calls[0][0].data.data.subject).toBe("Mine");
+    expect(newsletters.findFirst.mock.calls.at(-1)![0].where).toEqual({
+      id: "n1",
+      companyId: "company-1",
+    });
+
+    versions.create.mockRejectedValueOnce(new Error("down"));
+    expect((await keepNow(json("POST", body), at({ id: "n1" }))).status).toBe(500);
+    newsletters.findFirst.mockResolvedValue(null);
+    expect((await keepNow(json("POST", body), at({ id: "n1" }))).status).toBe(404);
+    expect((await keepNow(json("POST", { data: 5 }), at({ id: "n1" }))).status).toBe(400);
+    getToolAccess.mockResolvedValue(NO_PLAN);
+    expect((await keepNow(json("POST", body), at({ id: "n1" }))).status).toBe(403);
   });
 
   it("are not written again within a few minutes, nor for a rename", async () => {
@@ -171,12 +213,45 @@ describe("earlier versions", () => {
     expect(newsletters.update).toHaveBeenCalledTimes(2);
   });
 
+  it("can be saved on purpose with a name, apart from the editor's own", async () => {
+    versions.findFirst.mockResolvedValue({ createdAt: new Date() });
+    newsletters.findFirst.mockResolvedValue({ id: "n1" });
+    const res = await keepNow(
+      json("POST", { data: DATA, reason: "manual", name: "  Before   the client call  " }),
+      at({ id: "n1" }),
+    );
+    expect(res.status).toBe(201);
+    expect(versions.create.mock.calls[0][0].data).toMatchObject({
+      reason: "manual",
+      name: "Before the client call",
+    });
+    // Only versions saved by hand are counted against their limit.
+    expect(versions.findMany.mock.calls[0][0]).toMatchObject({
+      where: { newsletterId: "n1", reason: "manual" },
+      skip: MANUAL_VERSIONS_MAX,
+    });
+
+    // A name belongs to a version saved by hand only; without one it has none.
+    await keepNow(json("POST", { data: DATA, reason: "restore", name: "x" }), at({ id: "n1" }));
+    expect(versions.create.mock.calls[1][0].data).toMatchObject({ reason: "restore", name: null });
+    await keepNow(json("POST", { data: DATA, reason: "manual", name: "   " }), at({ id: "n1" }));
+    expect(versions.create.mock.calls[2][0].data).toMatchObject({ reason: "manual", name: null });
+  });
+
   it("are listed and opened only inside the asker's company", async () => {
     versions.findMany.mockResolvedValue([
-      { id: "v1", createdAt: new Date("2026-11-26T10:00:00Z"), createdBy: { name: "Ada" } },
+      {
+        id: "v1",
+        createdAt: new Date("2026-11-26T10:00:00Z"),
+        reason: "ai",
+        name: null,
+        createdBy: { name: "Ada" },
+      },
     ]);
     expect(await (await listVersions(json("GET"), at({ id: "n1" }))).json()).toEqual({
-      versions: [{ id: "v1", createdAt: "2026-11-26T10:00:00.000Z", by: "Ada" }],
+      versions: [
+        { id: "v1", createdAt: "2026-11-26T10:00:00.000Z", by: "Ada", reason: "ai", name: null },
+      ],
     });
     expect(versions.findMany.mock.calls[0][0].where).toEqual({
       newsletterId: "n1",

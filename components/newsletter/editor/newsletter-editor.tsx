@@ -77,6 +77,9 @@ import { richToPlain, type RichNode } from "@/lib/newsletter/rich";
 import {
   placeSavedBlock,
   type NewsletterVersionSummary,
+  type VersionReason,
+  VERSION_NAME_MAX,
+  versionLabel,
   type SavedBlock,
 } from "@/lib/newsletter/saved";
 import {
@@ -180,7 +183,21 @@ const STEPS: { id: Step; label: string }[] = [
 ];
 
 type SaveState = "new" | "saving" | "saved" | "error" | "local";
-type Message = { kind: "ok" | "error"; text: string };
+type Message = {
+  kind: "ok" | "error";
+  text: string;
+  /** A way back offered with the message; such a message stays up longer. */
+  action?: { label: string; run: () => void };
+};
+
+/** "28 Nov, 19:29": when a version was kept. */
+const versionTime = (iso: string) =>
+  new Date(iso).toLocaleString("en", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
 const BAR_BUTTON = `inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[var(--cs-border)] bg-[var(--cs-surface)] px-3 text-[13px] font-semibold whitespace-nowrap hover:border-[var(--cs-text)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-[var(--cs-border)] ${TOOL_FOCUS}`;
 
@@ -297,6 +314,11 @@ export function NewsletterEditor() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveTick, setSaveTick] = useState(0);
   const saving = useRef(false);
+  /**
+   * Set when the next save must also be kept as a version whatever the clock
+   * says: AI has just written into the newsletter, and that run was counted.
+   */
+  const versionReason = useRef<VersionReason | null>(null);
   const json = doc ? JSON.stringify(doc) : "";
 
   useEffect(() => {
@@ -321,16 +343,22 @@ export function NewsletterEditor() {
       void (async () => {
         try {
           const id = savedIdRef.current;
+          const reason = versionReason.current;
           const res = await fetch(id ? `/api/newsletters/${id}` : "/api/newsletters", {
             method: id ? "PATCH" : "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ data: JSON.parse(json) }),
+            body: JSON.stringify({
+              data: JSON.parse(json),
+              ...(reason ? { version: reason } : {}),
+            }),
           });
           const body = (await res.json().catch(() => null)) as {
             newsletter?: { id: string };
             error?: string;
           } | null;
           if (!res.ok || !body?.newsletter) throw new Error(body?.error ?? "");
+          // Kept: a save that fails leaves the reason in place for the next try.
+          if (versionReason.current === reason) versionReason.current = null;
           if (!id) {
             savedIdRef.current = body.newsletter.id;
             setSavedId(body.newsletter.id);
@@ -530,21 +558,73 @@ export function NewsletterEditor() {
       setVersions([]);
     }
   };
-  const restoreVersion = async (versionId: string) => {
-    setMenu(null);
+  // ---- Saving a version on purpose, with a name if the person gives one ----
+  const [versionName, setVersionName] = useState("");
+  const [keeping, setKeeping] = useState(false);
+  const saveVersion = async () => {
+    if (!doc || !savedIdRef.current || keeping) return;
+    setKeeping(true);
     try {
-      const res = await fetch(`/api/newsletters/${savedIdRef.current}/versions/${versionId}`, {
-        cache: "no-store",
+      const res = await fetch(`/api/newsletters/${savedIdRef.current}/versions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ data: doc, reason: "manual", name: versionName }),
       });
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) throw new Error(body?.error ?? "");
+      setVersionName("");
+      setMenu(null);
+      setMessage({ kind: "ok", text: "This version is saved. Find it under History." });
+    } catch (error) {
+      setMessage({
+        kind: "error",
+        text: (error instanceof Error && error.message) || "The version couldn't be saved.",
+      });
+    } finally {
+      setKeeping(false);
+    }
+  };
+
+  const restoreVersion = async (version: NewsletterVersionSummary) => {
+    setMenu(null);
+    const before = doc;
+    if (!before || !savedIdRef.current) return;
+    const versionsUrl = `/api/newsletters/${savedIdRef.current}/versions`;
+    try {
+      const res = await fetch(`${versionsUrl}/${version.id}`, { cache: "no-store" });
       const body = (await res.json().catch(() => null)) as {
         data?: unknown;
         error?: string;
       } | null;
       const data = res.ok ? readNewsletter(body?.data, makeId) : null;
       if (!data) throw new Error(body?.error ?? "");
+      // What is on screen now is kept first, as a version of its own. Going
+      // back must never cost the customer what they had; if it can't be
+      // kept, nothing is changed.
+      const kept = await fetch(versionsUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ data: before, reason: "restore" }),
+      });
+      if (!kept.ok) {
+        throw new Error(
+          "What you have now couldn't be kept first, so nothing was changed. Try again.",
+        );
+      }
       apply(() => data);
       setSelected(null);
-      setMessage({ kind: "ok", text: "That version is back. Undo returns to what you had." });
+      setMessage({
+        kind: "ok",
+        text: `You're back at the version from ${versionTime(version.createdAt)}. What you had is kept in History as "${versionLabel("restore")}".`,
+        action: {
+          label: "Return to what I had",
+          run: () => {
+            apply(() => before);
+            setSelected(null);
+            setMessage(null);
+          },
+        },
+      });
     } catch (error) {
       setMessage({
         kind: "error",
@@ -760,6 +840,7 @@ export function NewsletterEditor() {
     const answer = await askAi<{ draft: NewsletterDraft }>("draft", { mode: "draft", kind, brief });
     if (!answer?.draft) return;
     const draft = answer.draft;
+    versionReason.current = "ai";
     apply((data) => ({
       ...data,
       subject: draft.subject || data.subject,
@@ -786,6 +867,7 @@ export function NewsletterEditor() {
     });
     if (!answer?.text) return;
     const text = answer.text;
+    versionReason.current = "ai";
     apply((data) => ({
       ...data,
       blocks: updateBlock(
@@ -852,7 +934,7 @@ export function NewsletterEditor() {
   // The message under the bar goes away by itself.
   useEffect(() => {
     if (!message) return;
-    const timer = window.setTimeout(() => setMessage(null), 7000);
+    const timer = window.setTimeout(() => setMessage(null), message.action ? 60_000 : 7000);
     return () => window.clearTimeout(timer);
   }, [message]);
 
@@ -1133,8 +1215,32 @@ export function NewsletterEditor() {
                 {menu === "history" ? (
                   <div className="absolute top-11 right-0 z-50 w-[300px] rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] p-2 shadow-xl">
                     <p className="px-2 py-1.5 text-[11px] leading-4 font-bold tracking-[0.08em] text-[var(--cs-muted)] uppercase">
-                      Earlier versions
+                      Versions
                     </p>
+                    <p className="px-2 pb-1.5 text-[12px] leading-[18px] text-[var(--cs-muted)]">
+                      Each one is the newsletter as it was at that time. Opening one keeps what you
+                      have now in this list first.
+                    </p>
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void saveVersion();
+                      }}
+                      className="mb-1.5 flex gap-1.5 border-b border-[var(--cs-border)] px-2 pb-2.5"
+                    >
+                      <input
+                        type="text"
+                        aria-label="Name for this version (optional)"
+                        placeholder="Name (optional)"
+                        value={versionName}
+                        maxLength={VERSION_NAME_MAX}
+                        onChange={(event) => setVersionName(event.target.value)}
+                        className={`h-9 min-w-0 flex-1 rounded-lg border border-[var(--cs-border)] bg-[var(--cs-surface)] px-2.5 text-[13px] ${TOOL_FOCUS}`}
+                      />
+                      <button type="submit" disabled={keeping} className={BAR_BUTTON}>
+                        {keeping ? "Saving…" : "Save this version"}
+                      </button>
+                    </form>
                     {versions === null ? (
                       <p className="px-2 py-2 text-[13px] leading-5 text-[var(--cs-muted)]">
                         Loading…
@@ -1145,29 +1251,29 @@ export function NewsletterEditor() {
                           <li key={version.id}>
                             <button
                               type="button"
-                              onClick={() => void restoreVersion(version.id)}
+                              onClick={() => void restoreVersion(version)}
                               className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-[13px] leading-5 hover:bg-[var(--cs-background)] ${TOOL_FOCUS}`}
                             >
                               <span>
-                                {new Date(version.createdAt).toLocaleString("en", {
-                                  day: "numeric",
-                                  month: "short",
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}
-                                {version.by ? (
-                                  <span className="text-[var(--cs-muted)]"> · {version.by}</span>
-                                ) : null}
+                                <span className="block">
+                                  {version.name ?? versionTime(version.createdAt)}
+                                </span>
+                                <span className="block text-[12px] leading-[18px] text-[var(--cs-muted)]">
+                                  {version.name ? `${versionTime(version.createdAt)} · ` : ""}
+                                  {versionLabel(version.reason)}
+                                  {version.by ? ` · ${version.by}` : ""}
+                                </span>
                               </span>
-                              <span className="font-semibold">Bring back</span>
+                              <span className="font-semibold">Open</span>
                             </button>
                           </li>
                         ))}
                       </ul>
                     ) : (
                       <p className="px-2 py-2 text-[13px] leading-5 text-[var(--cs-muted)]">
-                        None yet. As you keep working, the newsletter is kept as it was every ten
-                        minutes or so, and you can return to any of those here.
+                        None yet. As you keep working, the newsletter is kept every ten minutes or
+                        so, and right after AI writes for you. You can also save one yourself above.
+                        You can return to any of those here.
                       </p>
                     )}
                   </div>
@@ -1240,16 +1346,25 @@ export function NewsletterEditor() {
           </ol>
         </nav>
 
-        <p
+        <div
           role="status"
-          className={`shrink-0 px-4 py-2 text-center text-[13px] leading-5 font-medium empty:hidden ${
+          className={`flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2 text-center text-[13px] leading-5 font-medium empty:hidden ${
             message?.kind === "error"
               ? "bg-[#fef3f2] text-[#b42318]"
               : "bg-[#ecfdf3] text-[#256b3a]"
           }`}
         >
-          {message?.text ?? ""}
-        </p>
+          {message ? <span>{message.text}</span> : null}
+          {message?.action ? (
+            <button
+              type="button"
+              onClick={message.action.run}
+              className={`rounded-md font-semibold underline underline-offset-2 ${TOOL_FOCUS}`}
+            >
+              {message.action.label}
+            </button>
+          ) : null}
+        </div>
 
         {/* ---- Workspace ---- */}
         {step === "review" ? (
