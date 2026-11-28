@@ -7,7 +7,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import {
   Badge,
@@ -90,8 +90,14 @@ export function SkillsPicker({
 }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL_CATEGORIES);
-  const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(12);
+  // The page belongs to the filters it was chosen under: when a filter changes
+  // the list starts again from the first page. Derived instead of reset in an
+  // effect, so a late effect can never undo a page the person just picked.
+  const filterKey = JSON.stringify([query, category, selectedOnly, pageSize]);
+  const [paging, setPaging] = useState({ key: filterKey, page: 1 });
+  const page = paging.key === filterKey ? paging.page : 1;
+  const setPage = (next: number) => setPaging({ key: filterKey, page: next });
 
   const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
   const groups = useMemo(() => groupByCategory(skills), [skills]);
@@ -105,9 +111,6 @@ export function SkillsPicker({
   const safePage = Math.min(page, pageCount);
   const start = (safePage - 1) * pageSize;
   const visible = filtered.slice(start, start + pageSize);
-
-  // A filter change always starts again from the first page.
-  useEffect(() => setPage(1), [query, category, selectedOnly, pageSize]);
 
   const filtering = query.trim() !== "" || category !== ALL_CATEGORIES || selectedOnly;
   const shownIds = new Set(filtered.map((s) => s.id));

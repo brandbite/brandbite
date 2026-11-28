@@ -1526,7 +1526,7 @@ export const CUSTOMER_GUIDES: SupportGuide[] = [
           },
           {
             type: "p",
-            text: "For Background Removal and Image Upscaling, click **Upload an image** and choose a PNG, JPG or WebP file of up to 20 MB, or paste a link to an image that is already online. A tool marked **Coming soon** can't be opened yet.",
+            text: "For Background Removal and Image Upscaling, click **Upload an image** and choose a PNG, JPG or WebP file of up to 20 MB, or paste a link to an image that is already online. The file you upload is deleted after 30 days; the result stays. A tool marked **Coming soon** can't be opened yet.",
           },
         ],
       },
