@@ -53,6 +53,7 @@ import {
   useTimeTracking,
 } from "@/components/dashboard/tickets/time-tracking";
 import { SoundtrackCard } from "@/components/engagement/soundtrack-card";
+import { RemindMeButton } from "@/components/home/remind-me-button";
 import { buildTicketCode } from "@/lib/ticket-code";
 import { SafeHtml } from "@/components/ui/safe-html";
 import { useToast } from "@/components/ui/toast-provider";
@@ -560,6 +561,7 @@ export default function CreativeTicketDetailPage() {
                 {statusBusy ? "Moving…" : "Pull back to In progress"}
               </Button>
             ) : null}
+            <RemindMeButton ticketId={ticket.id} />
             <FullPageViewControls {...fullPageViewLinks("creative", ticket.id, fromBoard)} />
           </>
         }

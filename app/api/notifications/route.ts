@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUserOrThrow } from "@/lib/auth";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
+import { sendReminderNotifications } from "@/lib/home/reminder-notifications";
 import { getNotifications, getUnreadCount, markAsRead, markAllAsRead } from "@/lib/notifications";
 
 // ---------------------------------------------------------------------------
@@ -30,6 +31,12 @@ export async function GET(req: NextRequest) {
     );
     const offset = Math.max(parseInt(url.searchParams.get("offset") ?? "0", 10) || 0, 0);
     const unreadOnly = url.searchParams.get("unreadOnly") === "true";
+
+    // A reminder whose moment has come shows up on this very refresh, not at
+    // the next run of the schedule. Never fails the bell.
+    await sendReminderNotifications(new Date(), user.id).catch((error) =>
+      console.error("[notifications] reminder delivery failed", error),
+    );
 
     const [notifications, unreadCount] = await Promise.all([
       getNotifications(user.id, { limit, offset, unreadOnly }),

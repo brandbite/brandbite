@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------
 // @file: app/api/reminders/[id]/route.ts
 // @purpose: One of a person's own reminders: mark it done (or open again),
-//           move it to another day (snooze), or delete it.
+//           move it to another moment (snooze), or delete it.
 // -----------------------------------------------------------------------------
 
 export const runtime = "nodejs";
@@ -10,8 +10,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getCurrentUser } from "@/lib/auth";
-import { readReminderDay } from "@/lib/home/personal-reminders";
-import { notifiedAtFor } from "@/lib/home/reminder-notifications";
+import { nextNotifyAt, readReminderDay } from "@/lib/home/personal-reminders";
 import { prisma } from "@/lib/prisma";
 
 type Context = { params: Promise<{ id: string }> };
@@ -25,19 +24,39 @@ export async function PATCH(req: NextRequest, { params }: Context) {
   const { id } = await params;
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
 
-  const data: { doneAt?: Date | null; dueAt?: Date; notifiedAt?: Date | null } = {};
-  if (typeof body?.done === "boolean") data.doneAt = body.done ? new Date() : null;
-  if (body?.dueAt !== undefined) {
-    const dueAt = readReminderDay(body.dueAt);
-    if (!dueAt) return fail(400, "Choose a day for the reminder.");
-    data.dueAt = dueAt;
-    // Moved to a later day: its owner is told again when that day comes.
-    data.notifiedAt = notifiedAtFor(dueAt);
-  }
-  if (!Object.keys(data).length) return fail(400, "Nothing to change.");
-
   try {
-    // The owner is part of the condition, so nobody reaches someone else's reminder.
+    // Its owner is part of every condition, so nobody reaches someone else's reminder.
+    const mine = await prisma.personalReminder.findFirst({
+      where: { id, userId: user.id },
+      select: { dueAt: true, hasTime: true, notifyBeforeMinutes: true },
+    });
+    if (!mine) return fail(404, GONE);
+
+    const data: {
+      doneAt?: Date | null;
+      dueAt?: Date;
+      hasTime?: boolean;
+      notifyAt?: Date | null;
+    } = {};
+    if (body?.dueAt !== undefined) {
+      const dueAt = readReminderDay(body.dueAt);
+      if (!dueAt) return fail(400, "Choose a day for the reminder.");
+      const hasTime = typeof body.hasTime === "boolean" ? body.hasTime : mine.hasTime;
+      data.dueAt = dueAt;
+      data.hasTime = hasTime;
+      // Moved: its owner is told again when the new moment comes.
+      data.notifyAt = nextNotifyAt(dueAt, hasTime, mine.notifyBeforeMinutes);
+    }
+    if (typeof body?.done === "boolean") {
+      data.doneAt = body.done ? new Date() : null;
+      if (body.done) data.notifyAt = null;
+      else if (data.dueAt === undefined) {
+        // Opened again: told when its moment comes, if that is still ahead.
+        data.notifyAt = nextNotifyAt(mine.dueAt, mine.hasTime, mine.notifyBeforeMinutes);
+      }
+    }
+    if (!Object.keys(data).length) return fail(400, "Nothing to change.");
+
     const changed = await prisma.personalReminder.updateMany({
       where: { id, userId: user.id },
       data,

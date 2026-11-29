@@ -1013,9 +1013,10 @@ model Ticket {
   ledgerEntries TokenLedger[]
   comments      TicketComment[]
 
-  assignmentLogs TicketAssignmentLog[]
-  events         TicketEvent[]
-  notifications  Notification[]
+  assignmentLogs    TicketAssignmentLog[]
+  events            TicketEvent[]
+  notifications     Notification[]
+  personalReminders PersonalReminder[]
 
   tagAssignments TicketTagAssignment[]
 
@@ -3325,18 +3326,33 @@ model PersonalReminder {
 
   text String
 
-  /// The start of the day it is for, in the owner's own time zone when set.
+  /// With a time: that moment. Without one: the start of its day where the
+  /// owner is.
   dueAt DateTime
+
+  /// The owner gave a time of day, not only a day.
+  hasTime Boolean @default(false)
+
+  /// How long before `dueAt` the owner wants to be told; 0 is at that time.
+  notifyBeforeMinutes Int @default(0)
+
+  /// When the owner is to be told next; null when there is nothing to tell
+  /// (already told, or it was due as it was written).
+  notifyAt DateTime?
+
+  /// The request the reminder is about, when it has one.
+  ticketId String?
+  ticket   Ticket? @relation(fields: [ticketId], references: [id], onDelete: SetNull)
 
   /// Set when the owner marks it done; done reminders are no longer shown.
   doneAt DateTime?
 
-  /// Set when the owner has been told (bell and email), or when the reminder
-  /// was already due as it was written; cleared when it is moved to a later day.
+  /// When the owner was last told (bell and email).
   notifiedAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([userId, doneAt, dueAt])
+  @@index([notifyAt])
 }

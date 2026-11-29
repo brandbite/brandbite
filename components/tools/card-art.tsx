@@ -16,6 +16,7 @@ export function CardArt({
   icon,
   className,
   sizes = "(min-width: 1280px) 360px, (min-width: 640px) 50vw, 100vw",
+  compact = false,
 }: {
   /** The artwork and its tones; without `src` only the tone shows, behind `icon`. */
   art: CardArtData | null;
@@ -23,11 +24,16 @@ export function CardArt({
   icon?: ReactNode;
   className: string;
   sizes?: string;
+  /** A small thumbnail (a list row rather than a card): tighter corners and less room around the picture. */
+  compact?: boolean;
 }) {
+  const pad = compact ? "p-1" : "p-3";
   return (
     <span
       aria-hidden
-      className={`relative block overflow-hidden rounded-[10px] bg-[var(--art)] dark:bg-[var(--art-dark)] ${className}`}
+      className={`relative block overflow-hidden bg-[var(--art)] dark:bg-[var(--art-dark)] ${
+        compact ? "rounded-lg" : "rounded-[10px]"
+      } ${className}`}
       style={
         {
           "--art": art?.background ?? "var(--av2-bg)",
@@ -42,7 +48,7 @@ export function CardArt({
             alt=""
             fill
             sizes={sizes}
-            className={`object-contain p-3 ${art.srcDark ? "dark:hidden" : ""}`}
+            className={`object-contain ${pad} ${art.srcDark ? "dark:hidden" : ""}`}
           />
           {/* Drawn for the dark tone; the picture above takes its place in the light theme. */}
           {art.srcDark ? (
@@ -51,7 +57,7 @@ export function CardArt({
               alt=""
               fill
               sizes={sizes}
-              className="hidden object-contain p-3 dark:block"
+              className={`hidden object-contain dark:block ${pad}`}
             />
           ) : null}
         </>
