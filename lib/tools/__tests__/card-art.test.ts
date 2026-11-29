@@ -24,6 +24,8 @@ vi.mock("@/lib/prisma", () => ({
 import { GET, PUT } from "@/app/api/tools/favorites/route";
 
 import {
+  cardArtById,
+  EXTRA_CARD_COLORS,
   RECOMMENDED_TOOL_IDS,
   sortTools,
   TOOL_CARD_COLORS,
@@ -57,7 +59,7 @@ describe("tool card pictures", () => {
       expect(art, tool.id).not.toBeNull();
       expect(art!.background, tool.id).toMatch(/^#[0-9A-F]{6}$/);
       expect(art!.backgroundDark, tool.id).toMatch(/^#[0-9A-F]{6}$/);
-      expect(existsSync(join(process.cwd(), "public", art!.src)), art!.src).toBe(true);
+      expect(existsSync(join(process.cwd(), "public", art!.src!)), art!.src!).toBe(true);
       if (art!.srcDark) {
         expect(existsSync(join(process.cwd(), "public", art!.srcDark)), art!.srcDark).toBe(true);
       }
@@ -66,13 +68,23 @@ describe("tool card pictures", () => {
 
   it("are only listed for tools in the registry", () => {
     const ids = new Set(HUB_TOOLS.map((tool) => tool.id));
-    for (const id of [
-      ...Object.keys(TOOL_CARD_COLORS),
-      ...RECOMMENDED_TOOL_IDS,
-      ...TOOL_CARD_DARK_ART,
-    ]) {
+    for (const id of [...Object.keys(TOOL_CARD_COLORS), ...RECOMMENDED_TOOL_IDS]) {
       expect(ids.has(id), id).toBe(true);
     }
+    // The extra cards (Portfolio, the AI Tools page) are not tools, and must not shadow one.
+    for (const id of Object.keys(EXTRA_CARD_COLORS)) expect(ids.has(id), id).toBe(false);
+  });
+
+  it("exist for every card that has colors, in both themes where one was drawn", () => {
+    const withColors = [...Object.keys(TOOL_CARD_COLORS), ...Object.keys(EXTRA_CARD_COLORS)];
+    for (const id of withColors) {
+      const art = cardArtById(id)!;
+      expect(existsSync(join(process.cwd(), "public", art.src!)), art.src!).toBe(true);
+      if (art.srcDark) {
+        expect(existsSync(join(process.cwd(), "public", art.srcDark)), art.srcDark).toBe(true);
+      }
+    }
+    for (const id of TOOL_CARD_DARK_ART) expect(withColors, id).toContain(id);
   });
 });
 

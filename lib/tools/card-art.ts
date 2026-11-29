@@ -48,6 +48,25 @@ export const TOOL_CARD_COLORS: Record<string, CardColor> = {
   "present-with-mockup": LAVENDER,
   "brief-generator": CREAM,
   "cost-calculator": CREAM,
+  // Approved tools that are not open yet: their cards are ready for the day they are.
+  "image-comments": LAVENDER,
+  "version-compare": LAVENDER,
+  "delivery-package": CREAM,
+  "animation-preview": LAVENDER,
+};
+
+/**
+ * Cards that are not hub tools but share their look: Portfolio on the
+ * creative Home and the five tools inside the AI Tools page (owner's second
+ * set, 2026-11-29).
+ */
+export const EXTRA_CARD_COLORS: Record<string, CardColor> = {
+  portfolio: PEACH,
+  "ai-image-generation": LAVENDER,
+  "ai-copy": PEACH,
+  "ai-background-removal": SAGE,
+  "ai-design-suggestions": LAVENDER,
+  "ai-upscale": LAVENDER,
 };
 
 /**
@@ -55,24 +74,47 @@ export const TOOL_CARD_COLORS: Record<string, CardColor> = {
  * has dark parts that vanish on the dark tone (the owner's set, 2026-11-29).
  * Every other tool shows the same picture in both themes.
  */
-export const TOOL_CARD_DARK_ART = new Set(["brand-playlist", "mockup-studio", "image-converter"]);
+export const TOOL_CARD_DARK_ART = new Set([
+  "brand-playlist",
+  "mockup-studio",
+  "image-converter",
+  "version-compare",
+  "ai-upscale",
+]);
 
-/**
- * The card picture of a tool with its two background tones, or null when it
- * has none yet. `srcDark` is set only for tools with a dark-theme picture.
- */
-export function toolCardArt(
-  tool: HubTool,
-): { src: string; srcDark: string | null; background: string; backgroundDark: string } | null {
-  const color = TOOL_CARD_COLORS[tool.id];
+/** A picture for a card and the two tones behind it. Without `src` only the tone is used. */
+export type CardArt = {
+  src: string | null;
+  /** Set only where a picture was drawn for the dark theme. */
+  srcDark: string | null;
+  background: string;
+  backgroundDark: string;
+};
+
+/** The card picture of a tool (or of one of the extra cards) by its id, or null when it has none. */
+export function cardArtById(id: string): CardArt | null {
+  const color = TOOL_CARD_COLORS[id] ?? EXTRA_CARD_COLORS[id];
   if (!color) return null;
   return {
-    src: `/tools/cards/${tool.id}.webp`,
-    srcDark: TOOL_CARD_DARK_ART.has(tool.id) ? `/tools/cards/${tool.id}-dark.webp` : null,
+    src: `/tools/cards/${id}.webp`,
+    srcDark: TOOL_CARD_DARK_ART.has(id) ? `/tools/cards/${id}-dark.webp` : null,
     background: color.light,
     backgroundDark: color.dark,
   };
 }
+
+/** The card picture of a tool, or null when it has none yet. */
+export function toolCardArt(tool: HubTool): CardArt | null {
+  return cardArtById(tool.id);
+}
+
+/** "All tools" as a card: the toolbox unicorn on lavender. */
+export const ALL_TOOLS_CARD_ART: CardArt = {
+  src: "/tools/cards/toolbox-unicorn.webp",
+  srcDark: null,
+  background: LAVENDER.light,
+  backgroundDark: LAVENDER.dark,
+};
 
 /** The small category label on a card: its background and text color. */
 export const CATEGORY_CHIP: Record<ToolCategory, { background: string; color: string }> = {

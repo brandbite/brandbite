@@ -24,7 +24,16 @@ if (!artDir) {
 }
 
 /** Source file names that differ from the tool's id in lib/tools/registry.ts. */
-const RENAMED = { "post-and-ad-preview": "post-preview" };
+const RENAMED = {
+  "post-and-ad-preview": "post-preview",
+  "comments-on-image": "image-comments",
+  // The five tools inside the AI Tools page are not registry tools; their cards are "ai-<name>".
+  "image-generation": "ai-image-generation",
+  copy: "ai-copy",
+  "background-removal": "ai-background-removal",
+  "design-suggestions": "ai-design-suggestions",
+  upscale: "ai-upscale",
+};
 
 /**
  * A dark-theme picture with its faint leftover background removed. Those files

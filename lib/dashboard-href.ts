@@ -11,9 +11,9 @@ export function dashboardHrefForRole(role: string | undefined): string {
     case "SITE_ADMIN":
       return "/admin";
     case "CUSTOMER":
-      return "/customer/board";
+      return "/customer";
     case "DESIGNER":
-      return "/creative/board";
+      return "/creative";
     default:
       return "/";
   }

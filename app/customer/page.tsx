@@ -70,6 +70,7 @@ import {
   type CompanyRole,
 } from "@/lib/permissions/companyRoles";
 import { buildTicketCode } from "@/lib/ticket-code";
+import { cardArtById } from "@/lib/tools/card-art";
 
 type CustomerSettingsResponse = {
   user: { id: string; email: string; name: string | null; companyRole: CompanyRole | null };
@@ -135,31 +136,31 @@ async function readOptional<T>(url: string): Promise<T | null> {
 const SHORTCUTS = [
   {
     href: "/customer/brand",
+    art: cardArtById("brand-guide"),
     title: "Brand guide",
     text: "Your brand, in one place",
     icon: <IconBrandGuide width={24} height={24} />,
-    tone: "green" as const,
   },
   {
     href: "/customer/moodboards",
+    art: cardArtById("moodboards"),
     title: "Moodboards",
     text: "Collect your next direction",
     icon: <IconMoodboards width={24} height={24} />,
-    tone: "lavender" as const,
   },
   {
     href: "/customer/ai-tools",
+    art: cardArtById("ai-tools"),
     title: "AI Tools",
     text: "Write, edit and create",
     icon: <IconAiTools width={24} height={24} />,
-    tone: "lavender" as const,
   },
   {
     href: "/colors",
+    art: cardArtById("color-studio"),
     title: "Color Studio",
     text: "Explore palettes",
     icon: <IconColorStudio width={24} height={24} />,
-    tone: "green" as const,
   },
 ];
 

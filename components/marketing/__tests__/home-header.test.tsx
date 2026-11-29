@@ -31,8 +31,8 @@ describe("HomeHeader call to action", () => {
   });
 
   it.each([
-    ["CUSTOMER", "/customer/board"],
-    ["DESIGNER", "/creative/board"],
+    ["CUSTOMER", "/customer"],
+    ["DESIGNER", "/creative"],
     ["SITE_ADMIN", "/admin"],
     ["SITE_OWNER", "/admin"],
   ])("sends a signed-in %s to %s", async (role, href) => {

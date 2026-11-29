@@ -218,7 +218,7 @@ export async function onboardHiredTalent(applicationId: string): Promise<Onboard
       body: {
         email: row.email,
         name: row.fullName,
-        callbackURL: "/creative/board",
+        callbackURL: "/creative",
       },
     });
     magicLinkSent = true;
