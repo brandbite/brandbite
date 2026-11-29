@@ -98,7 +98,10 @@ function getCTAUrl(
     return `${baseUrl}/customer/brand`;
   }
   if (type === "PERSONAL_REMINDER" && recipientRole !== "admin") {
-    return `${baseUrl}/${recipientRole}`;
+    // About a request: open it. Otherwise the reminders are on Home.
+    return ticketId
+      ? `${baseUrl}/${recipientRole}/tickets/${ticketId}`
+      : `${baseUrl}/${recipientRole}`;
   }
   if (type === "WITHDRAWAL_UPDATED" && recipientRole === "creative") {
     return `${baseUrl}/creative/withdrawals`;

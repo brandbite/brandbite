@@ -483,7 +483,12 @@ export default function CreativeHomePage() {
             ) : null}
           </div>
 
-          <RemindersCard />
+          <RemindersCard
+            role="creative"
+            requests={tickets
+              .filter((ticket) => ticket.status !== "DONE")
+              .map((ticket) => ({ id: ticket.id, title: ticket.title, code: ticket.code }))}
+          />
 
           {recent.length > 0 ? (
             <section aria-labelledby="home-recent">

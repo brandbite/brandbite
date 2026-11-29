@@ -60,6 +60,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ApprovalFeedbackModal } from "@/components/engagement/thank-creative-modal";
 import { TagBadge } from "@/components/ui/tag-badge";
 import { TagMultiSelect, type TagOption } from "@/components/ui/tag-multi-select";
+import { RemindMeButton } from "@/components/home/remind-me-button";
 import type { TagColorKey } from "@/lib/tag-colors";
 import { BRIEF_ACCEPT_ATTR, BRIEF_ACCEPTED_LABEL, isBriefMimeAllowed } from "@/lib/upload-helpers";
 import type { AssetEntry } from "@/components/ui/revision-image";
@@ -874,6 +875,7 @@ export default function CustomerTicketDetailPage() {
                   Cancel & refund
                 </Button>
               ) : null}
+              <RemindMeButton ticketId={ticket.id} />
               <FullPageViewControls {...fullPageViewLinks("customer", ticket.id, fromBoard)} />
             </>
           )

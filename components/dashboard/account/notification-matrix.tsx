@@ -104,7 +104,7 @@ export const NOTIFICATION_LABELS: Record<NotificationType, { title: string; desc
     PERSONAL_REMINDER: {
       title: "Your reminders",
       description:
-        "A reminder you left for yourself on Home is due. Sent once, around the start of its day.",
+        "A reminder you left for yourself is coming up: at its time, or as long before as you chose.",
     },
   };
 

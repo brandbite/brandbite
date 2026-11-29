@@ -12,8 +12,10 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { CardArt } from "@/components/tools/card-art";
 import { TOOL_ICONS } from "@/components/tools/tool-icons";
-import { PUBLIC_TOOL_GROUPS, PUBLIC_TOOL_TONES } from "@/lib/tools/public-tools";
+import { cardArtById } from "@/lib/tools/card-art";
+import { PUBLIC_TOOL_GROUPS } from "@/lib/tools/public-tools";
 
 export function FooterTools() {
   // Phones only: which groups are open. Wider screens always show every list.
@@ -47,7 +49,6 @@ export function FooterTools() {
 
       <div className="mt-8 grid grid-cols-3 gap-x-10 max-[767px]:mt-6 max-[767px]:grid-cols-1">
         {PUBLIC_TOOL_GROUPS.map((group, index) => {
-          const tone = PUBLIC_TOOL_TONES[group.tone];
           const isOpen = Boolean(open[group.id]);
           const listId = `footer-tools-${group.id}`;
           return (
@@ -99,13 +100,15 @@ export function FooterTools() {
                     <li key={item.id}>
                       <Link
                         href={item.href}
-                        className="group flex min-h-11 items-center gap-4 text-base leading-6 font-medium text-[#2B2D33] transition-colors hover:text-[#C2410C]"
+                        className="group flex min-h-12 items-center gap-4 text-base leading-6 font-medium text-[#2B2D33] transition-colors hover:text-[#C2410C]"
                       >
-                        <span
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tone.tile} ${tone.glyph}`}
-                        >
-                          <Icon width={18} height={18} />
-                        </span>
+                        <CardArt
+                          compact
+                          art={cardArtById(item.id)}
+                          icon={<Icon width={18} height={18} />}
+                          sizes="64px"
+                          className="h-11 w-16 shrink-0 border border-[#E8E4DF]"
+                        />
                         {item.label}
                       </Link>
                     </li>

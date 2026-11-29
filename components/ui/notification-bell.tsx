@@ -199,7 +199,8 @@ export function NotificationBell({
       // A reminder the person left for themselves lives on their Home.
       if (notif.type === "PERSONAL_REMINDER" && role !== "admin") {
         setOpen(false);
-        router.push(`/${role}`);
+        // About a request: open it. Otherwise the reminders are on Home.
+        router.push(notif.ticketId ? `/${role}/tickets/${notif.ticketId}` : `/${role}`);
         return;
       }
 

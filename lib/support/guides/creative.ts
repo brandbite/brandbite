@@ -277,7 +277,7 @@ export const CREATIVE_GUIDES: SupportGuide[] = [
               },
               {
                 term: "Your reminders",
-                text: "notes you leave for yourself for a day. See below.",
+                text: "notes you leave for yourself for a day and time, on their own or about a request. See below.",
               },
               {
                 term: "Pick up where you left off",
@@ -296,14 +296,26 @@ export const CREATIVE_GUIDES: SupportGuide[] = [
         blocks: [
           {
             type: "p",
-            text: "Notes you leave for yourself. Type what to remember, choose a day (**Today**, **Tomorrow**, **In 3 days**, **Next week** or **Pick a day**) and click **Add**. Only you see your reminders.",
+            text: "Notes you leave for yourself. Type what to remember, choose a **Day** (**Today**, **Tomorrow**, **In 3 days**, **Next week** or **Pick a day**) and click **Add**. Only you see your reminders.",
           },
           {
             type: "list",
             items: [
               {
-                term: "When it shows",
-                text: "a reminder is listed right away with its day. From that day on it counts as due: the day turns orange for today and red once it has passed, and the number next to the title counts the due ones.",
+                term: "Time (optional)",
+                text: "give the reminder a time of day. Without one it is for the whole day.",
+              },
+              {
+                term: "Tell me",
+                text: "when you are notified. With a time: **At that time**, or **1 hour**, **2 hours**, **6 hours** or **1 day before**. Without a time: **That morning** (around nine) or **1 day before**.",
+              },
+              {
+                term: "About a request (optional)",
+                text: "link the reminder to one of your open requests. Its code and title show under the reminder and open the request. You can also add one from the request itself with **Remind me** at the top of its page.",
+              },
+              {
+                term: "When it is due",
+                text: "a reminder is listed right away with its day and time. From that moment on it counts as due: it turns orange, and red once it has passed. The number next to the title counts the due ones.",
               },
               {
                 term: "Done",
@@ -311,7 +323,7 @@ export const CREATIVE_GUIDES: SupportGuide[] = [
               },
               {
                 term: "Snooze",
-                text: "moves the reminder to tomorrow, three days on or next week.",
+                text: "moves the reminder an hour on, to tomorrow, three days on or next week. A reminder with a time keeps its time on the new day, and you are notified again.",
               },
               {
                 term: "Delete",
@@ -321,7 +333,7 @@ export const CREATIVE_GUIDES: SupportGuide[] = [
           },
           {
             type: "tip",
-            text: "A reminder is for a day, not a time of day. When its day comes you get a notification and an email, once, around the start of the day (the evening before in some time zones). A reminder you add for today is not announced: you have just written it. You can switch either off under **Settings → Notifications → Your reminders**.",
+            text: "You get one notification and one email per reminder. With brandbite open the notification shows at once; the email, and the notification when brandbite is closed, can be up to half an hour late. A reminder that is already due as you write it is not announced. You can switch either off under **Settings → Notifications → Your reminders**.",
           },
         ],
       },

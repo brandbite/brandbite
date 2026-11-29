@@ -415,7 +415,12 @@ export default function CustomerHomePage() {
             <BrandReadyCard />
           </div>
 
-          <RemindersCard />
+          <RemindersCard
+            role="customer"
+            requests={tickets
+              .filter((ticket) => ticket.status !== "DONE")
+              .map((ticket) => ({ id: ticket.id, title: ticket.title, code: ticket.code }))}
+          />
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] [&>*:only-child]:lg:col-span-2">
             <section className="min-w-0 rounded-2xl border border-[var(--av2-border)] bg-[var(--av2-surface)] p-6">
