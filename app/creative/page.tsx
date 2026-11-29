@@ -60,6 +60,7 @@ import {
 } from "@/lib/home/home";
 import { useLiveRefresh } from "@/lib/hooks/use-live-refresh";
 import { buildTicketCode } from "@/lib/ticket-code";
+import { ALL_TOOLS_CARD_ART, cardArtById } from "@/lib/tools/card-art";
 import { allToolsHref } from "@/lib/tools/registry";
 
 type BalanceResponse = {
@@ -134,31 +135,31 @@ async function readOptional<T>(url: string): Promise<T | null> {
 const SHORTCUTS = [
   {
     href: "/creative/moodboards",
+    art: cardArtById("moodboards"),
     title: "Moodboards",
     text: "Find your direction",
     icon: <IconMoodboards width={24} height={24} />,
-    tone: "lavender" as const,
   },
   {
     href: "/colors",
+    art: cardArtById("color-studio"),
     title: "Color Studio",
     text: "Build a palette",
     icon: <IconColorStudio width={24} height={24} />,
-    tone: "green" as const,
   },
   {
     href: "/creative/portfolio",
+    art: cardArtById("portfolio"),
     title: "Portfolio",
     text: "Your approved work",
     icon: <IconPortfolio width={24} height={24} />,
-    tone: "peach" as const,
   },
   {
     href: allToolsHref("creative"),
+    art: ALL_TOOLS_CARD_ART,
     title: "All tools",
     text: "Explore your workspace",
     icon: <IconTools width={24} height={24} />,
-    tone: "lavender" as const,
   },
 ];
 

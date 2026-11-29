@@ -12,9 +12,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { IconSearch } from "@/components/admin/v2/icons";
+import { CardArt } from "@/components/tools/card-art";
 import { TOOL_ICONS } from "@/components/tools/tool-icons";
 import { useToolAccessStatus } from "@/components/tools/tool-ui";
 import { CATEGORY_CHIP, sortTools, toolCardArt, type ToolSort } from "@/lib/tools/card-art";
@@ -41,7 +42,7 @@ const CARD =
 const CARD_HOVER =
   "hover:border-[#FFB899] hover:shadow-[0_6px_20px_rgba(37,37,37,0.04)] dark:hover:border-[#C27555]";
 /** A tool card's text area in the dark theme, from the owner's card guide. */
-const TOOL_CARD_DARK = "dark:bg-[#222329]";
+const TOOL_CARD_DARK = "dark:border-[#393B44] dark:bg-[#222329]";
 // Orange words and their soft fill, readable on the light and on the dark surface.
 const ORANGE_TEXT = "text-[#D9480F] dark:text-[#FF8A5C]";
 const ORANGE_FILL = "bg-[#FFF1E9] dark:bg-[#3A2418]";
@@ -146,47 +147,11 @@ function ToolChips({ tool, showPlan }: { tool: HubTool; showPlan: boolean }) {
   );
 }
 
-/** The picture area of a card: the tool's artwork on its own pastel, or its icon when it has none. */
+/** The picture area of a card: the tool's artwork on its own tone, or its icon when it has none. */
 function ToolArt({ tool, className }: { tool: HubTool; className: string }) {
-  const art = toolCardArt(tool);
   const Icon = TOOL_ICONS[tool.icon];
   return (
-    <span
-      aria-hidden
-      className={`relative block overflow-hidden rounded-[10px] bg-[var(--art)] dark:bg-[var(--art-dark)] ${className}`}
-      style={
-        {
-          "--art": art?.background ?? "var(--av2-bg)",
-          "--art-dark": art?.backgroundDark ?? "var(--av2-bg)",
-        } as CSSProperties
-      }
-    >
-      {art ? (
-        <>
-          <Image
-            src={art.src}
-            alt=""
-            fill
-            sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 100vw"
-            className={`object-contain p-3 ${art.srcDark ? "dark:hidden" : ""}`}
-          />
-          {/* Drawn for the dark tone; the picture above takes its place in the light theme. */}
-          {art.srcDark ? (
-            <Image
-              src={art.srcDark}
-              alt=""
-              fill
-              sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 100vw"
-              className="hidden object-contain p-3 dark:block"
-            />
-          ) : null}
-        </>
-      ) : (
-        <span className="absolute inset-0 grid place-items-center text-[var(--av2-text-2)]">
-          <Icon width={32} height={32} />
-        </span>
-      )}
-    </span>
+    <CardArt art={toolCardArt(tool)} icon={<Icon width={32} height={32} />} className={className} />
   );
 }
 

@@ -26,6 +26,7 @@ import {
   Th,
   type Tone,
 } from "@/components/admin/v2/ui";
+import { CardArt } from "@/components/tools/card-art";
 import { IconColorStudio } from "@/components/navigation/nav-icons";
 import { ListPager } from "@/components/dashboard/workspace/list-pager";
 import {
@@ -33,6 +34,7 @@ import {
   type InsufficientTokensInfo,
 } from "@/components/tokens/insufficient-tokens-modal";
 import { AI_INPUT_IMAGE_ACCEPT, aiInputImageProblem } from "@/lib/ai/input-images";
+import { cardArtById, type CardArt as CardArtData } from "@/lib/tools/card-art";
 import { isInsufficientTokensBody } from "@/lib/errors/insufficient-tokens";
 import { useIdempotencyKey } from "@/lib/hooks/use-idempotency-key";
 
@@ -73,6 +75,8 @@ type ToolCard = {
   description: string;
   icon: ReactNode;
   tone: Tone;
+  /** The card's picture and tones, in the same style as the hub tool cards. */
+  art: CardArtData | null;
 };
 
 function ImageGlyph() {
@@ -118,6 +122,7 @@ function ScissorsGlyph() {
 const TOOLS: ToolCard[] = [
   {
     type: "IMAGE_GENERATION",
+    art: cardArtById("ai-image-generation"),
     title: "Image Generation",
     shortTitle: "Image",
     description: "Generate professional images from text descriptions using AI",
@@ -126,6 +131,7 @@ const TOOLS: ToolCard[] = [
   },
   {
     type: "TEXT_GENERATION",
+    art: cardArtById("ai-copy"),
     title: "Copy Generation",
     shortTitle: "Copy",
     description: "Create marketing copy, taglines, headlines and social posts",
@@ -134,6 +140,7 @@ const TOOLS: ToolCard[] = [
   },
   {
     type: "BACKGROUND_REMOVAL",
+    art: cardArtById("ai-background-removal"),
     title: "Background Removal",
     shortTitle: "Background",
     description: "Remove backgrounds from images instantly",
@@ -142,6 +149,7 @@ const TOOLS: ToolCard[] = [
   },
   {
     type: "DESIGN_SUGGESTION",
+    art: cardArtById("ai-design-suggestions"),
     title: "Design Suggestions",
     shortTitle: "Design",
     description: "Get AI-powered color, font, and layout recommendations",
@@ -150,6 +158,7 @@ const TOOLS: ToolCard[] = [
   },
   {
     type: "UPSCALE_IMAGE",
+    art: cardArtById("ai-upscale"),
     title: "Image Upscaling",
     shortTitle: "Upscale",
     description: "Upscale an existing image 2x or 4x",
@@ -1287,18 +1296,20 @@ export default function AiToolsPage() {
                 aria-expanded={active}
                 aria-controls="ai-tool-panel"
                 onClick={() => setActiveTool(active ? null : tool.type)}
-                className={`flex gap-4 rounded-2xl border p-5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-[var(--av2-accent)] focus-visible:ring-offset-1 focus-visible:outline-none disabled:cursor-not-allowed ${
+                className={`flex flex-col rounded-2xl border text-left transition-[border-color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-[var(--av2-accent)] focus-visible:ring-offset-1 focus-visible:outline-none disabled:cursor-not-allowed ${
                   active
                     ? "border-[var(--av2-accent)] bg-[var(--av2-selected)]"
                     : comingSoon
-                      ? "border-[var(--av2-border)] bg-[var(--av2-surface)]"
-                      : "border-[var(--av2-border)] bg-[var(--av2-surface)] hover:border-[var(--av2-accent)]/50"
+                      ? "border-[var(--av2-border)] bg-[var(--av2-surface)] dark:border-[#393B44] dark:bg-[#222329]"
+                      : "border-[var(--av2-border)] bg-[var(--av2-surface)] hover:border-[#FFB899] hover:shadow-[0_6px_20px_rgba(37,37,37,0.04)] dark:border-[#393B44] dark:bg-[#222329] dark:hover:border-[#C27555]"
                 }`}
               >
-                <IconTile tone={tool.tone} round>
-                  {tool.icon}
-                </IconTile>
-                <span className="flex min-w-0 flex-1 flex-col">
+                <CardArt
+                  art={tool.art}
+                  icon={tool.icon}
+                  className={`m-3 mb-0 aspect-[5/2] ${comingSoon ? "opacity-60" : ""}`}
+                />
+                <span className="flex min-w-0 flex-1 flex-col px-6 pt-4 pb-6">
                   <span className="text-lg leading-6 font-semibold">{tool.title}</span>
                   <span className="mt-1.5 flex-1 text-sm leading-5 text-[var(--av2-text-2)]">
                     {tool.description}

@@ -109,9 +109,9 @@ export default function LoginPage() {
       if (user.role === "SITE_OWNER" || user.role === "SITE_ADMIN") {
         router.push("/admin");
       } else if (user.role === "DESIGNER") {
-        router.push("/creative/board");
+        router.push("/creative");
       } else if (user.role === "CUSTOMER") {
-        router.push(user.activeCompanyId ? "/customer/board" : "/onboarding");
+        router.push(user.activeCompanyId ? "/customer" : "/onboarding");
       } else {
         router.push("/");
       }

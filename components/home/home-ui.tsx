@@ -12,7 +12,9 @@ import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react"
 
 import { IconArrowRight, IconChevronRight, IconImage } from "@/components/admin/v2/icons";
 import { Badge, IconTile, type Tone } from "@/components/admin/v2/ui";
+import { CardArt } from "@/components/tools/card-art";
 import { HERO_IMAGE_SIZE, HERO_SCENES, resolveHeroSlot, type HeroSlot } from "@/lib/home/hero";
+import type { CardArt as CardArtData } from "@/lib/tools/card-art";
 
 const FOCUS =
   "focus-visible:ring-2 focus-visible:ring-[var(--av2-accent)] focus-visible:outline-none";
@@ -148,26 +150,39 @@ export function HeroStat({
 // Shortcut cards
 // ---------------------------------------------------------------------------
 
-export type Shortcut = { href: string; title: string; text: string; icon: ReactNode; tone: Tone };
+export type Shortcut = {
+  href: string;
+  title: string;
+  text: string;
+  /** Shown on the card's tone when it has no picture. */
+  icon: ReactNode;
+  /** The card's picture and tones, the same a tool has on the All tools page. */
+  art: CardArtData | null;
+};
 
 export function ShortcutCards({ items }: { items: Shortcut[] }) {
   return (
     <nav aria-label="Shortcuts">
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-4 xl:grid-cols-4 xl:gap-6">
         {items.map((item) => (
           <li key={item.href}>
             <Link
               href={item.href}
-              className={`flex h-full items-center gap-3.5 rounded-2xl border border-[var(--av2-border)] bg-[var(--av2-surface)] p-4 transition-colors hover:border-[var(--av2-text-2)] ${FOCUS}`}
+              className={`flex h-full flex-col rounded-2xl border border-[var(--av2-border)] bg-[var(--av2-surface)] transition-[border-color,box-shadow] duration-200 hover:border-[#FFB899] hover:shadow-[0_6px_20px_rgba(37,37,37,0.04)] dark:border-[#393B44] dark:bg-[#222329] dark:hover:border-[#C27555] ${FOCUS}`}
             >
-              <IconTile tone={item.tone} size={48}>
-                {item.icon}
-              </IconTile>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[17px] leading-6 font-semibold">{item.title}</span>
-                <span className="block truncate text-sm text-[var(--av2-text-2)]">{item.text}</span>
+              <CardArt
+                art={item.art}
+                icon={item.icon}
+                sizes="(min-width: 1280px) 300px, 50vw"
+                className="m-2.5 mb-0 aspect-[5/2]"
+              />
+              <span className="flex items-center gap-2 px-4 pt-3 pb-4">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] leading-6 font-semibold">{item.title}</span>
+                  <span className="block text-sm text-[var(--av2-text-2)]">{item.text}</span>
+                </span>
+                <IconChevronRight className="shrink-0 text-[var(--av2-text-2)]" />
               </span>
-              <IconChevronRight className="shrink-0 text-[var(--av2-text-2)]" />
             </Link>
           </li>
         ))}
