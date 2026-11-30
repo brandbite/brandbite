@@ -55,6 +55,12 @@ type CreateNotificationInput = {
   /** For moodboard notifications: the board the link opens. */
   moodboardId?: string;
   actorId?: string;
+  /**
+   * Wait for the email before returning. For callers that answer right after
+   * (scheduled routes): a serverless function can be frozen once it has
+   * answered, and an email still on its way is then never sent.
+   */
+  awaitEmail?: boolean;
 };
 
 /**
@@ -96,9 +102,10 @@ export async function createNotification(input: CreateNotificationInput): Promis
 
     // Send email notification if enabled (async, fire-and-forget)
     if (emailEnabled) {
-      sendEmailForNotification(input).catch((err) =>
+      const email = sendEmailForNotification(input).catch((err) =>
         console.error("[notifications] email send failed", err),
       );
+      if (input.awaitEmail) await email;
     }
   } catch (err) {
     console.error("[notifications] failed to create notification", err);

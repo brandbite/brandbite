@@ -106,6 +106,9 @@ export async function sendReminderNotifications(
       title: reminder.text,
       message: reminderMessage(reminder, now, reminder.user.timezone),
       ...(reminder.ticketId ? { ticketId: reminder.ticketId } : {}),
+      // The caller answers as soon as this returns; an email left running
+      // would be cut off with it.
+      awaitEmail: true,
     });
     sent += 1;
   }

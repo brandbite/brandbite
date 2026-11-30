@@ -105,6 +105,7 @@ describe("sendReminderNotifications", () => {
       type: "PERSONAL_REMINDER",
       title: "Send the logo files",
       message: "Your reminder is in 1 hour, at 5:00 PM.",
+      awaitEmail: true,
     });
   });
 
